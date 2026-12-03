@@ -146,6 +146,8 @@ export class OAuthManager {
     this.notices = new Map()
     /** Device-flow failures, cleared when a new attempt starts. */
     this.flowErrors = new Map()
+    /** Stable-enough device identity for Kimi's X-Msh-* headers. */
+    this.deviceId = crypto.randomUUID()
     this.startAutoRefresh()
   }
 
@@ -208,6 +210,18 @@ export class OAuthManager {
       return secrets.geminiClientSecret
     }
     return settings.clientId === GEMINI_CLI_CLIENT_ID ? GEMINI_CLI_CLIENT_SECRET : undefined
+  }
+
+  /** Device headers the Kimi OAuth backend expects on token requests. */
+  kimiHeaders() {
+    return {
+      'X-Msh-Platform': 'kimi_cli',
+      'X-Msh-Version': '1.0.0',
+      'X-Msh-Device-Name': 'dsh',
+      'X-Msh-Device-Model': `${process.platform} ${process.arch}`,
+      'X-Msh-Os-Version': process.version,
+      'X-Msh-Device-Id': this.deviceId,
+    }
   }
 
   /** Build the outbound proxy choice for one provider. */
@@ -311,7 +325,11 @@ export class OAuthManager {
     const proxy = await this.proxy(provider)
     const response = await this.transport.fetch(proxy, `${settings.authUrl.replace(/\/+$/, '')}/api/oauth/device_authorization`, {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        accept: 'application/json',
+        ...this.kimiHeaders(),
+      },
       body: new URLSearchParams({ client_id: settings.clientId }).toString(),
     })
     const text = await response.text()
@@ -362,7 +380,11 @@ export class OAuthManager {
         const proxy = await this.proxy(attempt.provider)
         const response = await this.transport.fetch(proxy, settings.tokenUrl, {
           method: 'POST',
-          headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+          headers: {
+            'content-type': 'application/x-www-form-urlencoded',
+            accept: 'application/json',
+            ...this.kimiHeaders(),
+          },
           body: new URLSearchParams({
             client_id: settings.clientId,
             device_code: attempt.deviceCode,
@@ -680,6 +702,7 @@ export class OAuthManager {
       headers: {
         'content-type': provider === 'claude' ? 'application/json' : 'application/x-www-form-urlencoded',
         accept: 'application/json',
+        ...provider === 'kimi' ? this.kimiHeaders() : {},
       },
       body,
     })

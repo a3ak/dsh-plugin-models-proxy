@@ -65,8 +65,8 @@ export const PROVIDER_DEFAULTS = {
   },
   claude: {
     clientId: '9d1c250a-e61b-44d9-88ed-5944d1962f5e',
-    authUrl: 'https://claude.ai/oauth/authorize',
-    tokenUrl: 'https://platform.claude.com/v1/oauth/token',
+    authUrl: 'https://auth.claude.com/oauth/authorize',
+    tokenUrl: 'https://auth.claude.com/v1/oauth/token',
     apiBaseUrl: 'https://api.anthropic.com',
     callbackPort: 53692,
     callbackPath: '/callback',
