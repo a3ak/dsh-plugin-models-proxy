@@ -70,7 +70,7 @@ export const PROVIDER_DEFAULTS = {
     apiBaseUrl: 'https://api.anthropic.com',
     callbackPort: 53692,
     callbackPath: '/callback',
-    scopes: 'org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload',
+    scopes: 'user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload',
     models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6'],
   },
   kimi: {
