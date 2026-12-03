@@ -4,7 +4,8 @@ dist/
 coverage/
 *.tsbuildinfo
 
-# Local configuration and secrets (never commit a DSH profile)
+# Local project instructions and private DSH state
+AGENTS.md
 .env
 .env.*
 !.env.example
