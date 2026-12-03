@@ -49,28 +49,26 @@ Gemini CLI, а **Google Cloud project id** определяется автома
 от Code Assist). Заменить клиент на свой (тип «Desktop app», redirect URI
 `http://localhost:8085/oauth2callback`) можно в разделе **Settings** карточки.
 
-## Ограничение Google Code Assist (Gemini)
+## Gemini отключён
 
-Бесплатный тариф **Gemini Code Assist for individuals** больше не принимает OAuth-клиент Gemini CLI:
-`loadCodeAssist` возвращает `ineligibleTiers` с `UNSUPPORTED_CLIENT`, а запрос к моделям — `403
-SUBSCRIPTION_REQUIRED` («You do not have a valid license of this product»). Это ограничение Google,
-а не токена, прокси или плагина.
+Google не предоставляет OAuth-доступ к подписке Gemini PRO: бесплатный Code Assist для клиента
+Gemini CLI помечен `UNSUPPORTED_CLIENT`, запросы получают `403 SUBSCRIPTION_REQUIRED` даже при
+наличии проекта Google Cloud, а веб-подписка не даёт API-прав. Легального обхода нет, поэтому
+провайдер `gemini` в плагине принудительно выключен.
 
-Раньше DSH показывал такой `403` как «Ключ API недействителен»: любой `401/403` отображается как
-`AUTH`. Теперь `SUBSCRIPTION_REQUIRED` классифицируется отдельно, и страница/ошибка объясняют
-причину и путь решения.
+## Claude и Kimi
 
-Варианты:
+Оба провайдера уже поддерживаются **нативно** встроенным pi-ai DSH:
 
-1. **Лицензированный проект.** Если у аккаунта есть Code Assist по подписке (Workspace/Enterprise),
-   укажите проект Google Cloud в поле **Google Cloud project id** — плагин передаст его в запрос.
-2. **Antigravity.** Google предлагает миграцию на Antigravity; это отдельный продукт, не маршрут
-   DSH.
+1. **Settings → Models → Add provider**.
+2. Выберите **Anthropic** (Claude Pro/Max) или **Kimi For Coding**.
+3. Нажмите **Sign in** и завершите OAuth (Claude — браузер/код, Kimi — код на
+   `auth.kimi.com`).
+4. Выберите модели в селекторе DSH.
 
-Плагин намеренно не переключает Gemini на API key и не предлагает платный API как замену
-подписки: проект развивается строго по OAuth-модели, как ChatGPT. Пока Google не принимает
-OAuth-доступ с этой подпиской, запрос завершится понятной ошибкой, а не тихой сменой способа
-оплаты.
+Это OAuth-подписка, без API-ключа. Прокси для нативных маршрутов берётся из окружения DSH
+(`HTTPS_PROXY`/`HTTP_PROXY`); отдельный прокси на странице этого плагина к ним не применяется.
+Собственные адаптеры здесь имеют смысл только если нужен именно прокси-контроль плагина.
 
 ## Режимы «Чат» и «Работа» в ChatGPT
 

@@ -120,7 +120,7 @@ export const Config = Schema.object({
   chatgptCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.callbackPath).volatile(),
   chatgptScopes: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.scopes).volatile(),
 
-  geminiEnabled: Schema.boolean().default(true).volatile(),
+  geminiEnabled: Schema.boolean().default(false).volatile(),
   geminiClientId: Schema.string().default(PROVIDER_DEFAULTS.gemini.clientId).volatile(),
   geminiApiBaseUrl: Schema.string().default(PROVIDER_DEFAULTS.gemini.apiBaseUrl).volatile(),
   geminiProjectId: Schema.string().default('').volatile(),
@@ -176,7 +176,9 @@ export function providerSettings(values, provider) {
   const effectiveUrl = mode === 'global' ? globalProxyUrl : customProxyUrl
   const effectiveUsername = mode === 'global' ? globalProxyUsername : text('proxyUsername', '')
   return {
-    enabled: values[configKey(provider, 'enabled')] !== false,
+    // Gemini is retired: Google withdrew OAuth access for the Gemini CLI client
+    // and offers no API-free workaround for a web subscription.
+    enabled: provider === 'gemini' ? false : values[configKey(provider, 'enabled')] !== false,
     clientId: text('clientId', defaults.clientId),
     authUrl: text('authUrl', defaults.authUrl),
     tokenUrl: text('tokenUrl', defaults.tokenUrl),
