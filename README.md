@@ -2,142 +2,292 @@
   <img src="icon.svg" width="72" height="72" alt="Models Proxy icon">
 </p>
 
-<h1 align="center">dsh-plugin-models-proxy</h1>
+<h1 align="center">Models Proxy for DeepSeek Harness</h1>
 
 <p align="center">
-  UI-настраиваемый глобальный HTTP-прокси для DeepSeek Harness<br>
-  и нативный провайдер моделей ChatGPT Plus через OAuth.
+  Настройка общего HTTP-прокси для DSH и подключение моделей ChatGPT по подписке.<br>
+  Configure a shared HTTP proxy for DSH and connect ChatGPT subscription models.
 </p>
 
 <p align="center">
-  <a href="https://github.com/a3ak/dsh-plugin-models-proxy/actions"><img alt="Tests" src="https://img.shields.io/badge/tests-node--test-339933?logo=node.js&logoColor=white"></a>
-  <img alt="DSH compatibility" src="https://img.shields.io/badge/DSH-0.2.2--rc.5-4d6bfe">
-  <img alt="Node.js requirement" src="https://img.shields.io/badge/Node.js-%E2%89%A524.9-339933?logo=node.js&logoColor=white">
+  <img alt="DSH 0.2.2-rc.5" src="https://img.shields.io/badge/DSH-0.2.2--rc.5-4d6bfe">
+  <img alt="Node.js 24.9 or newer" src="https://img.shields.io/badge/Node.js-%E2%89%A524.9-339933?logo=node.js&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-![Глобальный прокси DSH и отдельный маршрут ChatGPT](docs/preview.svg)
+![Общий прокси DSH и отдельный маршрут ChatGPT](docs/preview.svg)
 
-## Возможности
+## Русский
 
-- **Глобальный HTTP-прокси из интерфейса DSH.** Совместимый исходящий трафик всего процесса DSH — обычный `fetch()`, LLM-адаптеры, web search и HTTP MCP — можно направить через один прокси без запуска DSH с дополнительными переменными окружения.
-- **Отдельный маршрут только для ChatGPT.** GPT может использовать глобальный адрес, текущую политику DSH, прямое соединение или собственный HTTP-прокси.
-- **Fail-closed без обхода прокси.** Пустой, некорректный или недоступный выбранный прокси ломает запрос. Плагин не переключается незаметно на прямое соединение или переменные окружения.
-- **ChatGPT Plus как нативный провайдер DSH.** OAuth 2.0 + PKCE, потоковые ответы Codex, инструменты и модели в стандартном селекторе DSH — без API-ключа и платного API.
-- **Автоматическое продление токена.** Токен обновляется заранее; ручная кнопка обновления также остаётся.
-- **Нативный уровень рассуждения.** `Off`, `Low`, `Medium`, `High`, `Extra high`; выбор DSH передаётся непосредственно в Codex.
-- **Секреты вне конфигурации.** OAuth-токены и пароли прокси хранятся только в DSH Credentials.
-- **Английский и русский интерфейс.**
+### Что делает плагин
 
-## Требования
+**Models Proxy** добавляет в DeepSeek Harness две возможности:
 
-| Компонент | Версия |
+1. **Общий HTTP-прокси для DSH.** Через него можно направить поддерживаемые сетевые запросы DSH: запросы моделей, веб-поиск, HTTP-подключения MCP и другие запросы, использующие стандартный сетевой механизм DSH.
+2. **Модели ChatGPT по подписке.** Можно войти в аккаунт ChatGPT через OAuth и использовать доступные модели Codex в обычном списке моделей DSH. API-ключ и отдельная оплата OpenAI API не нужны.
+
+В настройках можно включить прокси для всего поддерживаемого трафика DSH или только для ChatGPT.
+
+### Основные возможности
+
+- настройка адреса, имени пользователя и пароля прокси прямо в интерфейсе DSH;
+- проверка соединения до сохранения настроек;
+- четыре варианта подключения ChatGPT: общий прокси, текущий маршрут DSH, прямое соединение или отдельный прокси;
+- строгая защита от обхода прокси: если выбранный прокси не работает, запрос завершается ошибкой и не отправляется напрямую;
+- вход в ChatGPT через OAuth 2.0 + PKCE;
+- автоматическое обновление токена входа;
+- потоковые ответы и работа с инструментами DSH;
+- выбор уровня рассуждения: Off, Low, Medium, High или Extra high;
+- хранение паролей и токенов только в защищённом хранилище учётных данных DSH;
+- интерфейс на русском и английском языках.
+
+### Требования
+
+| Компонент | Требование |
 |---|---|
-| DeepSeek Harness | `>=0.2.2-rc.5 <0.3.0-0` |
-| Node.js | `>=24.9.0` |
-| Подписка | ChatGPT Plus или другой аккаунт с доступом к Codex-моделям |
-| Прокси | HTTP или HTTPS proxy URL; SOCKS/PAC напрямую не поддерживаются |
+| DeepSeek Harness | `0.2.2-rc.5` |
+| Node.js | `24.9.0` или новее |
+| Аккаунт | Подписка ChatGPT с доступом к моделям Codex |
+| Прокси | HTTP- или HTTPS-адрес прокси |
 
-## Установка
+SOCKS- и PAC-настройки напрямую не поддерживаются.
 
-### Через интерфейс DSH
+### Установка из GitHub
 
-1. Склонируйте репозиторий:
+1. Откройте в DSH раздел **Plugins**.
+2. Нажмите **Add plugin**.
+3. Укажите адрес Git-репозитория:
 
-   ```bash
-   git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
+   ```text
+   https://github.com/a3ak/dsh-plugin-models-proxy.git
    ```
 
-2. В DSH откройте **Plugins → Add plugin**.
-3. Выберите локальный каталог `dsh-plugin-models-proxy`.
-4. Откройте карточку **Models proxy / Прокси моделей**.
+4. Подтвердите установку.
+5. Откройте карточку **Models proxy / Прокси моделей**.
 
-### Через CLI
+При желании репозиторий можно сначала скачать и добавить как локальную папку:
 
 ```bash
 git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
-dsh plugin --profile desktop add ./dsh-plugin-models-proxy
 ```
 
-Пакет использует peer dependencies, поставляемые самим DSH; отдельная установка runtime-зависимостей обычно не требуется.
+Затем выберите папку `dsh-plugin-models-proxy` через **Plugins → Add plugin**.
 
-## Быстрый старт
+### Настройка общего прокси для DSH
 
-### Глобальный прокси для всего DSH
+1. Откройте страницу **Models proxy**.
+2. В разделе общего прокси укажите адрес, например:
 
-1. Откройте страницу плагина.
-2. В разделе **Глобальный HTTP-прокси DSH** задайте URL, например `http://127.0.0.1:8080`.
-3. При необходимости задайте имя пользователя и пароль.
-4. Нажмите **Test connection** — проверяются текущие значения формы, даже если они ещё не сохранены.
-5. Включите **Проксировать весь совместимый HTTP-трафик DSH** и сохраните настройки.
+   ```text
+   http://127.0.0.1:8080
+   ```
 
-Loopback-трафик (`localhost`, `127.0.0.1`, `::1`) всегда идёт напрямую, чтобы не сломать Web UI, локальные callback и внутренние соединения DSH. При выключении переключателя восстанавливается политика, с которой DSH был запущен.
+3. Если прокси требует авторизацию, укажите имя пользователя и пароль.
+4. Нажмите **Test connection**, чтобы проверить введённые данные.
+5. Включите **Проксировать весь совместимый HTTP-трафик DSH**.
+6. Сохраните настройки.
+
+Локальные адреса (`localhost`, `127.0.0.1` и `::1`) не отправляются через прокси. Благодаря этому продолжают работать интерфейс DSH, локальные серверы и возврат из окна входа ChatGPT.
+
+Если выключить общий прокси, DSH вернётся к сетевым настройкам, с которыми был запущен.
 
 ### Прокси только для ChatGPT
 
-Оставьте глобальный переключатель выключенным, заполните общий адрес прокси и выберите для ChatGPT маршрут `global`. В этом режиме остальной трафик DSH не меняется, а OAuth и модельные запросы GPT идут через заданный прокси.
+Чтобы остальной трафик DSH шёл как раньше, а ChatGPT работал через прокси:
 
-Альтернативно выберите `custom`, чтобы сохранить отдельные URL и credentials именно для ChatGPT.
+1. Оставьте общий переключатель прокси выключенным.
+2. Заполните адрес общего прокси.
+3. В настройках ChatGPT выберите маршрут **Global / Общий**.
+4. Проверьте соединение и сохраните настройки.
+
+Можно также выбрать **Custom / Отдельный** и задать другой прокси только для ChatGPT.
+
+### Варианты подключения ChatGPT
+
+| Вариант | Что происходит |
+|---|---|
+| `global` | ChatGPT использует адрес и учётные данные из раздела общего прокси. Общий переключатель можно оставить выключенным. |
+| `environment` | ChatGPT использует текущие сетевые настройки DSH. Если общий прокси включён, запрос идёт через него. |
+| `direct` | Только ChatGPT подключается напрямую, без прокси. |
+| `custom` | ChatGPT использует отдельный адрес, имя пользователя и пароль прокси. |
+
+Для вариантов `global` и `custom` действует строгое правило: если адрес не указан, введён неверно или прокси недоступен, запрос завершается ошибкой. Плагин не отправляет такой запрос напрямую.
 
 ### Подключение ChatGPT
 
-1. Убедитесь, что маршрут ChatGPT настроен и проходит **Test connection**.
+1. Выберите и проверьте вариант подключения ChatGPT.
 2. Нажмите **Sign in**.
-3. Откройте страницу входа кнопкой **Открыть страницу входа** или скопируйте ссылку.
-4. После авторизации вставьте итоговый callback URL в поле плагина, если браузер не смог завершить локальный callback автоматически.
-5. Выберите модель ChatGPT в стандартном селекторе моделей DSH.
+3. Нажмите **Открыть страницу входа** или скопируйте ссылку и откройте её в браузере.
+4. Войдите в аккаунт ChatGPT.
+5. Если браузер не смог автоматически завершить вход, скопируйте итоговый адрес страницы и вставьте его в поле возврата на странице плагина.
+6. Выберите модель ChatGPT в обычном списке моделей DSH.
 
-Публичный OAuth Client ID и redirect URI уже предзаполнены. Токен автоматически продлевается примерно за 10 минут до истечения; фоновая проверка выполняется каждые 5 минут.
+Плагин автоматически обновляет токен до окончания его срока действия. Для ручного обновления остаётся кнопка **Refresh token**.
 
-## Маршруты ChatGPT
+### Модели
 
-| Режим | Поведение |
-|---|---|
-| `global` | Использует URL, логин и пароль из глобального раздела. Работает независимо от глобального переключателя, поэтому подходит для проксирования только GPT. |
-| `environment` | Использует текущую process-wide policy DSH: UI-прокси, если он включён, иначе launch/environment policy. |
-| `direct` | Прямое соединение только для ChatGPT. |
-| `custom` | Использует отдельные URL, логин и пароль ChatGPT. |
-
-`global` и `custom` являются строгими маршрутами: если выбранный прокси отсутствует или не отвечает, запрос завершается ошибкой без fallback.
-
-## Архитектура прокси
-
-Плагин устанавливает официальный process-wide dispatcher из `@deepseek-ai/dsh-http-proxy`. Node `fetch()` и клиенты, использующие глобальный Undici dispatcher, автоматически получают эту политику. ChatGPT-адаптер дополнительно поддерживает собственный per-request dispatcher для маршрутов `global`, `direct` и `custom`.
-
-Не весь сетевой трафик процесса технически перехватываем: worker threads имеют собственный dispatcher, а SDK, который создаёт собственный `Agent`/dispatcher или не использует Node `fetch`, может обходить глобальную политику. Поэтому интерфейс называет область действия **совместимым HTTP-трафиком DSH**.
-
-## Безопасность и хранение данных
-
-- Пароли прокси и OAuth-токены не записываются в `cordis.patch.yml` и не возвращаются браузерной странице.
-- Страница получает только признак наличия сохранённого пароля.
-- Credentials namespace `oauth-models` сохранён намеренно для совместимости с предыдущим названием пакета.
-- В публичный репозиторий не должны попадать `.env`, профиль DSH, credentials, токены, ключи или логи; соответствующие шаблоны находятся в `.gitignore`.
-- Выбранный сломанный прокси не допускает скрытого обхода через direct/environment.
-
-## Поддерживаемые модели и рассуждение
-
-В стартовой конфигурации находятся модели, проверенные для аккаунта разработчика:
+Начальный список содержит модели, которые были проверены разработчиком:
 
 - `gpt-6.1-sol`
 - `gpt-6-sol`
 - `gpt-5.6-sol`
 - `gpt-5.6-luna`
 
-Фактическая доступность определяется подпиской и аккаунтом. Список можно изменить на странице плагина. Каталог также содержит метаданные известных моделей, но наличие модели в каталоге не означает доступ к ней.
+Доступность зависит от аккаунта и подписки. Список моделей можно изменить в настройках плагина. Наличие названия модели в настройках не гарантирует, что она доступна вашему аккаунту.
 
-Для Codex объявлены нативные уровни рассуждения DSH: `off`, `low`, `medium`, `high`, `xhigh`; по умолчанию используется `medium`. На проводе `off` преобразуется в `none`, остальные значения передаются без изменения с `summary: "auto"`.
+### Безопасность
 
-## Совместимость с предыдущим названием
+- Пароли прокси и токены ChatGPT не сохраняются в обычном файле настроек плагина.
+- Интерфейс получает только информацию о том, сохранён ли пароль, но не сам пароль.
+- Выбранный неработающий прокси не может быть незаметно обойдён прямым соединением.
+- Файлы окружения, профили DSH, токены, ключи и журналы исключены из Git.
 
-Проект ранее назывался `dsh-plugin-oauth-models`. Для бесшовного обновления сохранены:
+### Ограничения
 
-- Cordis row id `oauth-models` — чтобы не создать вторую инсталляцию и не потерять volatile-конфигурацию;
-- credentials `oauth-models/secrets` и `oauth-models/chatgpt-token` — чтобы не разлогинить пользователя;
-- API alias `/api/oauth-models/*`.
+- Поддерживается только ChatGPT. Другие сервисы входа по подписке не добавлены.
+- Доступны модели Codex, а не обычный веб-чат ChatGPT.
+- Доступность моделей и ограничения использования зависят от аккаунта.
+- Изображения преобразуются DSH в текстовое описание.
+- Некоторые сторонние библиотеки создают собственные сетевые подключения и поэтому могут не использовать общий прокси DSH.
+- Отдельные рабочие процессы Node.js могут иметь собственные сетевые настройки.
 
-Новая страница и новые интеграции используют `/api/models-proxy/*`.
+---
 
-## Разработка
+## English
+
+### What this plugin does
+
+**Models Proxy** adds two related features to DeepSeek Harness:
+
+1. **A shared HTTP proxy for DSH.** Supported DSH traffic—model requests, web search, HTTP MCP connections, and other requests using the standard DSH networking path—can use one proxy configured from the DSH interface.
+2. **ChatGPT subscription models.** Sign in to ChatGPT with OAuth and use available Codex models from the normal DSH model selector. No OpenAI API key or separate API billing is required.
+
+You can proxy all supported DSH traffic or ChatGPT traffic only.
+
+### Main features
+
+- configure the proxy address, username, and password in the DSH interface;
+- test the entered values before saving them;
+- choose a shared proxy, the current DSH route, a direct connection, or a separate proxy for ChatGPT;
+- strict protection against proxy bypass: when the selected proxy is broken, the request fails instead of being sent directly;
+- ChatGPT sign-in with OAuth 2.0 + PKCE;
+- automatic sign-in token renewal;
+- streaming responses and DSH tool support;
+- native reasoning choices: Off, Low, Medium, High, and Extra high;
+- passwords and tokens stored only in DSH Credentials;
+- English and Russian user interfaces.
+
+### Requirements
+
+| Component | Requirement |
+|---|---|
+| DeepSeek Harness | `0.2.2-rc.5` |
+| Node.js | `24.9.0` or newer |
+| Account | A ChatGPT subscription with access to Codex models |
+| Proxy | An HTTP or HTTPS proxy URL |
+
+SOCKS and PAC configurations are not supported directly.
+
+### Install from GitHub
+
+1. Open **Plugins** in DSH.
+2. Select **Add plugin**.
+3. Enter the Git repository URL:
+
+   ```text
+   https://github.com/a3ak/dsh-plugin-models-proxy.git
+   ```
+
+4. Confirm the installation.
+5. Open the **Models proxy** plugin card.
+
+You can also clone the repository and add its local folder:
+
+```bash
+git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
+```
+
+Then select the `dsh-plugin-models-proxy` folder through **Plugins → Add plugin**.
+
+### Configure a shared proxy for DSH
+
+1. Open the **Models proxy** page.
+2. Enter the shared proxy address, for example:
+
+   ```text
+   http://127.0.0.1:8080
+   ```
+
+3. Enter a username and password if the proxy requires them.
+4. Select **Test connection** to check the entered values.
+5. Enable **Proxy all compatible DSH HTTP traffic**.
+6. Save the settings.
+
+Local addresses (`localhost`, `127.0.0.1`, and `::1`) always connect directly. This keeps the DSH interface, local servers, and the ChatGPT sign-in return address working.
+
+When the shared proxy is disabled, DSH returns to the network settings it had at startup.
+
+### Proxy ChatGPT only
+
+To keep the rest of DSH unchanged while routing ChatGPT through a proxy:
+
+1. Leave the shared proxy switch disabled.
+2. Enter the shared proxy address.
+3. Select **Global** as the ChatGPT route.
+4. Test the connection and save the settings.
+
+Alternatively, select **Custom** to configure a different proxy for ChatGPT only.
+
+### ChatGPT connection routes
+
+| Route | Behavior |
+|---|---|
+| `global` | Uses the address and credentials from the shared proxy section. The shared proxy switch may remain disabled. |
+| `environment` | Uses the current DSH network route. If the shared proxy is enabled, the request uses it. |
+| `direct` | Connects ChatGPT directly without a proxy. |
+| `custom` | Uses a separate proxy address, username, and password for ChatGPT. |
+
+The `global` and `custom` routes are strict. A missing, invalid, or unavailable proxy causes the request to fail. The plugin does not send that request directly.
+
+### Connect ChatGPT
+
+1. Select and test the ChatGPT connection route.
+2. Select **Sign in**.
+3. Select **Open sign-in page**, or copy the link and open it in a browser.
+4. Sign in to your ChatGPT account.
+5. If the browser cannot finish the local return automatically, copy the final page address and paste it into the return field on the plugin page.
+6. Select a ChatGPT model from the normal DSH model list.
+
+The plugin renews the sign-in token before it expires. A **Refresh token** button remains available for manual renewal.
+
+### Models
+
+The initial list contains models verified by the developer:
+
+- `gpt-6.1-sol`
+- `gpt-6-sol`
+- `gpt-5.6-sol`
+- `gpt-5.6-luna`
+
+Availability depends on the account and subscription. You can change the model list in the plugin settings. A model name in the settings does not guarantee access for your account.
+
+### Security
+
+- Proxy passwords and ChatGPT tokens are not stored in the normal plugin settings file.
+- The interface only learns whether a password exists; it does not receive the password itself.
+- A broken selected proxy cannot be silently bypassed with a direct connection.
+- Environment files, DSH profiles, tokens, keys, and logs are excluded from Git.
+
+### Limitations
+
+- Only ChatGPT is supported. Other subscription sign-in providers are not included.
+- The plugin provides Codex models, not the regular ChatGPT web interface.
+- Model availability and usage limits depend on the account.
+- DSH converts images into text descriptions for this provider.
+- Some third-party libraries create their own network connections and may not use the shared DSH proxy.
+- Separate Node.js worker processes may have their own network settings.
+
+## Development
 
 ```bash
 npm test
@@ -145,34 +295,11 @@ npm run check
 git diff --check
 ```
 
-- `npm test` запускает автономные тесты reasoning, wire-преобразований, proxy policy и токенов.
-- `npm run check` проверяет синтаксис всех JavaScript-файлов.
+- `npm test` runs the automated tests.
+- `npm run check` checks the JavaScript files for syntax errors.
 
-Основные модули:
+## License
 
-| Путь | Назначение |
-|---|---|
-| `index.js` | Lifecycle плагина, регистрация адаптера и API |
-| `host/global-proxy.js` | Установка и восстановление process-wide dispatcher |
-| `host/global-proxy-policy.js` | Чистое построение fail-closed proxy policy |
-| `host/proxy-choice.js` | Разрешение маршрута ChatGPT |
-| `host/oauth.js` | OAuth/PKCE, refresh и тесты соединения |
-| `host/adapters/chatgpt.js` | Нативный LLM-адаптер Codex |
-| `client/index.js` | Страница настроек плагина |
+Released under the [MIT License](LICENSE).
 
-## Ограничения
-
-- Поддерживается только ChatGPT; другие OAuth-провайдеры не реализованы.
-- Провайдер текстовый: изображения DSH проецирует в текст.
-- Codex не принимает `temperature` и `stop`.
-- OAuth-токен Codex не предоставляет доступ к обычному веб-чату ChatGPT.
-- Доступность моделей и лимиты зависят от аккаунта.
-- Worker threads и SDK с собственным dispatcher не наследуют глобальный dispatcher автоматически.
-
-## Лицензия
-
-Проект распространяется по лицензии [MIT](LICENSE).
-
----
-
-> Проект не является официальным продуктом OpenAI или DeepSeek. ChatGPT, OpenAI и DeepSeek являются товарными знаками соответствующих владельцев.
+> This is an independent project. It is not an official OpenAI or DeepSeek product. ChatGPT, OpenAI, and DeepSeek are trademarks of their respective owners.
