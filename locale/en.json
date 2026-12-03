@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "OAuth models",
+    "description": "Use a ChatGPT Plus or Gemini account as native DSH model providers. Open this bundle's page in Plugins to sign in and to choose the outbound proxy; the configured models then appear in the DSH model selector. Tokens and secrets are stored as DSH credential records, never in configuration. Turning the bundle off withdraws both provider routes and their models.",
+    "detail": "docs/DETAIL.md"
+  }
+}

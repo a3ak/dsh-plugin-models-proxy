@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="OAuth models">
+  <circle cx="13" cy="13" r="6.4" stroke="#4d6bfe" stroke-width="3.2"/>
+  <circle cx="13" cy="13" r="2.2" fill="#4d6bfe"/>
+  <path d="M17.7 17.7 L27.2 27.2" stroke="#4d6bfe" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M22.6 22.6 L25.8 19.4" stroke="#7d93ff" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M25.8 25.8 L29 22.6" stroke="#7d93ff" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

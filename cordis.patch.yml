@@ -1,0 +1,3 @@
+- insert:
+    - id: oauth-models
+      name: 'dsh-plugin-oauth-models'

@@ -1,0 +1,98 @@
+/**
+ * ChatGPT subscription adapter: OAuth bearer token over the Codex Responses
+ * backend. Wire serialization and stream translation live in
+ * `chatgpt-wire.js`; this class owns the request, the token, and error mapping.
+ *
+ * The backend is stream-only and keeps no response objects, so a follow-up
+ * request resends the complete conversation as `input` items instead of
+ * replaying native response identities.
+ */
+import { LlmAdapter, attributionHeaders } from '@deepseek-ai/dsh-llm'
+import { providerSettings, proxySettingsFor } from '../config.js'
+import { abortedOr, httpError } from '../messages.js'
+import { modelsFor, resolvedModelInfo } from '../models.js'
+import { readSecrets } from '../secrets.js'
+import { sseData } from '../sse.js'
+import { buildChatGptBody, translateChatGptEvents } from './chatgpt-wire.js'
+
+/** Provider route this adapter serves. */
+const ROUTE = 'chatgpt'
+/** Diagnostic label for provider failures. */
+const LABEL = 'ChatGPT'
+
+/** Parse SSE payloads into JSON events, skipping unparseable frames. */
+async function* parsedEvents(body) {
+  for await (const data of sseData(body, LABEL)) {
+    if (data === '[DONE]') continue
+    try {
+      yield JSON.parse(data)
+    } catch {
+      continue
+    }
+  }
+}
+
+/** ChatGPT adapter for the `chatgpt` provider route. */
+export class ChatGptAdapter extends LlmAdapter {
+  /**
+   * @param {{ config: object, auth: import('../oauth.js').OAuthManager, transport: import('../transport.js').Transport }} dependencies - plugin wiring.
+   */
+  constructor(dependencies) {
+    super()
+    this.config = dependencies.config
+    this.auth = dependencies.auth
+    this.transport = dependencies.transport
+  }
+
+  providerInfo(provider) {
+    return { id: provider, name: 'ChatGPT (subscription)' }
+  }
+
+  listModels(provider) {
+    return Promise.resolve(modelsFor(provider, this.auth.values()))
+  }
+
+  resolveModel(provider, model) {
+    return Promise.resolve(resolvedModelInfo(provider, model))
+  }
+
+  /**
+   * Stream one Codex Responses call.
+   * @param {import('@deepseek-ai/dsh-llm').GenerateOptions} options - the assembled request.
+   * @returns {AsyncIterable<import('@deepseek-ai/dsh-llm').StreamChunk>} provider chunks.
+   */
+  async * stream(options) {
+    const settings = providerSettings(this.auth.values(), ROUTE)
+    const secrets = await readSecrets(this.auth.ctx)
+    const proxy = proxySettingsFor(ROUTE, settings, secrets)
+    const token = await this.auth.getValidToken(ROUTE)
+
+    let response
+    try {
+      response = await this.transport.fetch(proxy, settings.apiBaseUrl, {
+        method: 'POST',
+        headers: {
+          ...attributionHeaders(),
+          'content-type': 'application/json',
+          accept: 'text/event-stream',
+          authorization: `Bearer ${token.accessToken}`,
+          ...token.accountId === undefined ? {} : { 'chatgpt-account-id': token.accountId },
+        },
+        body: JSON.stringify(buildChatGptBody(options)),
+        signal: options.signal,
+      })
+    } catch (error) {
+      throw abortedOr(error, options.signal, LABEL)
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      throw httpError(LABEL, response, text)
+    }
+
+    try {
+      yield* translateChatGptEvents(parsedEvents(response.body))
+    } catch (error) {
+      throw abortedOr(error, options.signal, LABEL)
+    }
+  }
+}

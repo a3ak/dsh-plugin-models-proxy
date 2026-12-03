@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="Two subscription accounts connected through a sign-in key to the harness model list">
+  <defs>
+    <linearGradient id="omAccount" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#20242c"/>
+      <stop offset="1" stop-color="#171a20"/>
+    </linearGradient>
+    <linearGradient id="omModel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#252a34"/>
+      <stop offset="1" stop-color="#1b1f27"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="576" height="236" rx="18" fill="#11141a"/>
+  <rect x="32.5" y="32.5" width="575" height="235" rx="17.5" stroke="#2b313b"/>
+
+  <rect x="64" y="78" width="168" height="64" rx="12" fill="url(#omAccount)" stroke="#333a46"/>
+  <circle cx="100" cy="110" r="16" fill="#2f3a52"/>
+  <circle cx="95" cy="105" r="6.5" stroke="#7d93ff" stroke-width="3"/>
+  <path d="M99.4 109.4 L108.6 118.6" stroke="#7d93ff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M103.9 113.9 L106.7 111.1" stroke="#a9b7ff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="128" y="98" width="76" height="8" rx="4" fill="#4a5364"/>
+  <rect x="128" y="114" width="54" height="8" rx="4" fill="#343c4b"/>
+
+  <rect x="64" y="158" width="168" height="64" rx="12" fill="url(#omAccount)" stroke="#333a46"/>
+  <circle cx="100" cy="190" r="16" fill="#33404f"/>
+  <path d="M100 181 L106 192 H94 Z" fill="#8fd6c8"/>
+  <rect x="128" y="178" width="68" height="8" rx="4" fill="#4a5364"/>
+  <rect x="128" y="194" width="48" height="8" rx="4" fill="#343c4b"/>
+
+  <path d="M248 150 H324" stroke="#4d6bfe" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8"/>
+  <circle cx="286" cy="150" r="24" fill="#1b2233" stroke="#4d6bfe" stroke-width="2"/>
+  <circle cx="280" cy="144" r="6" stroke="#7d93ff" stroke-width="2.6"/>
+  <path d="M284.2 148.2 L291 155" stroke="#7d93ff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M288 152 L290.2 149.8" stroke="#a9b7ff" stroke-width="2.6" stroke-linecap="round"/>
+
+  <path d="M324 150 H344" stroke="#4d6bfe" stroke-width="3" stroke-linecap="round"/>
+
+  <rect x="352" y="70" width="220" height="160" rx="14" fill="url(#omModel)" stroke="#333a46"/>
+  <rect x="376" y="94" width="172" height="10" rx="5" fill="#3d4657"/>
+  <rect x="376" y="118" width="120" height="82" rx="10" fill="#1d222b" stroke="#2f3644"/>
+  <rect x="390" y="134" width="64" height="8" rx="4" fill="#4a5364"/>
+  <rect x="390" y="150" width="92" height="8" rx="4" fill="#343c4b"/>
+  <rect x="390" y="166" width="78" height="8" rx="4" fill="#2c333f"/>
+  <circle cx="536" cy="204" r="14" fill="#22372f"/>
+  <path d="M530 204 L534.5 208.5 L542 199.5" stroke="#57c08a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
