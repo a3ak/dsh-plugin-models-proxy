@@ -58,17 +58,16 @@ Gemini CLI помечен `UNSUPPORTED_CLIENT`, запросы получают 
 
 ## Claude и Kimi
 
-Оба провайдера уже поддерживаются **нативно** встроенным pi-ai DSH:
+Оба провайдера подключены в плагине, со своим прокси и reasoning:
 
-1. **Settings → Models → Add provider**.
-2. Выберите **Anthropic** (Claude Pro/Max) или **Kimi For Coding**.
-3. Нажмите **Sign in** и завершите OAuth (Claude — браузер/код, Kimi — код на
-   `auth.kimi.com`).
-4. Выберите модели в селекторе DSH.
+- **Claude** — OAuth Claude Code (PKCE, loopback `http://localhost:53692/callback`). После
+  авторизации Anthropic показывает код; вставьте его в поле (формат `code#state`) или вставьте
+  итоговый callback URL. Модели: Sonnet/Opus/Haiku 5.5, Sonnet 4.6 — доступность зависит от тарифа.
+- **Kimi Code** — device flow: **Sign in** показывает код и ссылку на `auth.kimi.com`; откройте её,
+  введите код, плагин сам дождётся токена. Модели: K3, K3-256K, kimi-for-coding, HighSpeed.
 
-Это OAuth-подписка, без API-ключа. Прокси для нативных маршрутов берётся из окружения DSH
-(`HTTPS_PROXY`/`HTTP_PROXY`); отдельный прокси на странице этого плагина к ним не применяется.
-Собственные адаптеры здесь имеют смысл только если нужен именно прокси-контроль плагина.
+Оба используют выбранный маршрут прокси (общий/персональный) и нативные уровни рассуждения
+(Claude — adaptive effort, Kimi — low/high/max). API-ключи не требуются.
 
 ## Режимы «Чат» и «Работа» в ChatGPT
 

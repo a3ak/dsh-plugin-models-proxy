@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
     /** Locale namespace of this plugin's page copy. */
     const NS = 'oauthModels'
     /** Provider routes, in display order. */
-    const PROVIDERS = ['chatgpt', 'gemini']
+    const PROVIDERS = ['chatgpt', 'claude', 'kimi']
     /** English copy; also the key source. */
     const en = {
       intro: 'Sign in with a ChatGPT Plus or Gemini account and use those models directly in DSH. '
@@ -48,6 +48,9 @@ window.__ModuleLoader__.load({
       signOut: 'Sign out',
       openSignIn: 'Open sign-in page',
       waiting: 'Waiting for the browser callback…',
+      deviceHint: 'Open the verification page and enter this code:',
+      claudeCodeHint: 'Authorize in the browser, then copy the code shown by Anthropic and paste it below (or paste the final callback URL).',
+      claudeCodePlaceholder: 'code#state or callback URL',
       pasteCallback: 'Paste the final callback URL here',
       complete: 'Complete sign-in',
       cancel: 'Cancel',
@@ -132,6 +135,9 @@ window.__ModuleLoader__.load({
       signOut: 'Выйти',
       openSignIn: 'Открыть страницу входа',
       waiting: 'Ожидание ответа браузера…',
+      deviceHint: 'Откройте страницу проверки и введите этот код:',
+      claudeCodeHint: 'Авторизуйтесь в браузере, затем скопируйте показанный Anthropic код и вставьте его ниже (или вставьте итоговый callback URL).',
+      claudeCodePlaceholder: 'code#state или callback URL',
       pasteCallback: 'Вставьте итоговый callback URL',
       complete: 'Завершить вход',
       cancel: 'Отмена',
@@ -322,12 +328,16 @@ window.__ModuleLoader__.load({
         secrets: {
           globalProxyPassword: '',
           chatgptProxyPassword: '',
+          claudeProxyPassword: '',
+          kimiProxyPassword: '',
           geminiProxyPassword: '',
           geminiClientSecret: '',
         },
         clear: {
           globalProxyPassword: false,
           chatgptProxyPassword: false,
+          claudeProxyPassword: false,
+          kimiProxyPassword: false,
           geminiProxyPassword: false,
           geminiClientSecret: false,
         },
@@ -362,7 +372,7 @@ window.__ModuleLoader__.load({
         if (Object.keys(changed).length > 0) providers[provider] = changed
       }
       const secrets = {}
-      for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
+      for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'claudeProxyPassword', 'kimiProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
         if (draft.clear[name]) secrets[name] = null
         else if (draft.secrets[name] !== '') secrets[name] = draft.secrets[name]
       }
@@ -544,6 +554,9 @@ window.__ModuleLoader__.load({
         auth?.notice
           ? h('p', { className: 'om-hint om-status-warn' }, auth.notice)
           : null,
+        auth?.flowError
+          ? h('p', { className: 'om-hint om-status-warn' }, auth.flowError)
+          : null,
         (entry.proxyMode === 'custom' || entry.proxyMode === 'global') && entry.proxyUrl.trim() === ''
           ? h('p', { className: 'om-hint om-status-warn' }, t('proxyUrlMissing'))
           : null,
@@ -599,18 +612,22 @@ window.__ModuleLoader__.load({
                 onClick: () => props.onCopy(provider, pending.authUrl),
               }, copyState === 'copied' ? t('copied') : copyState === 'failed' ? t('copyFailed') : t('copy')))
             : null,
-          h('p', { className: 'om-hint' }, t('signInHint')),
+          pending.device === true
+            ? h('div', { className: 'om-field' },
+              h('p', { className: 'om-hint' }, t('deviceHint')),
+              h('p', null, h('span', { className: 'om-code' }, pending.userCode ?? '')))
+            : h('p', { className: 'om-hint' }, provider === 'claude' ? t('claudeCodeHint') : t('signInHint')),
           pending.warning ? h('p', { className: 'om-test om-status-warn' }, pending.warning) : null,
           pending.redirectUri
             ? h('p', { className: 'om-hint om-redirect' },
               `${t('redirectUri')}: `, h('span', { className: 'om-code' }, pending.redirectUri))
             : null,
-          h('div', { className: 'om-row om-callback' },
+          pending.device === true ? null : h('div', { className: 'om-row om-callback' },
             h('input', {
               className: 'om-input',
               type: 'text',
-              'aria-label': t('pasteCallback'),
-              placeholder: t('pasteCallback'),
+              'aria-label': provider === 'claude' ? t('claudeCodePlaceholder') : t('pasteCallback'),
+              placeholder: provider === 'claude' ? t('claudeCodePlaceholder') : t('pasteCallback'),
               value: callbackUrl ?? '',
               disabled: working,
               autoComplete: 'off',
@@ -722,10 +739,12 @@ window.__ModuleLoader__.load({
               disabled,
               onChange: value => update('callbackPort', value),
             })),
-          h('div', { className: 'om-field' },
-            h('span', { className: 'om-label' }, t('redirectUri')),
-            h('span', { className: 'om-code' }, props.redirectUri),
-            h('p', { className: 'om-hint' }, t('redirectUriHint'))),
+          provider === 'kimi'
+            ? null
+            : h('div', { className: 'om-field' },
+              h('span', { className: 'om-label' }, t('redirectUri')),
+              h('span', { className: 'om-code' }, props.redirectUri),
+              h('p', { className: 'om-hint' }, t('redirectUriHint'))),
           h(TextAreaField, {
             label: t('models'),
             hint: Array.isArray(auth.advertised) && auth.advertised.length > 0
@@ -841,7 +860,8 @@ window.__ModuleLoader__.load({
           setProxyResults({})
           setGlobalProxyResult(null)
         } else {
-          const provider = name.startsWith('chatgpt') ? 'chatgpt' : name.startsWith('gemini') ? 'gemini' : undefined
+          const provider = ['chatgpt', 'claude', 'kimi', 'gemini']
+            .find(candidate => name.startsWith(candidate))
           if (provider !== undefined && name.endsWith('ProxyPassword')) {
             setProxyResults(current => ({ ...current, [provider]: undefined }))
           }
@@ -859,7 +879,8 @@ window.__ModuleLoader__.load({
           setProxyResults({})
           setGlobalProxyResult(null)
         } else {
-          const provider = name.startsWith('chatgpt') ? 'chatgpt' : name.startsWith('gemini') ? 'gemini' : undefined
+          const provider = ['chatgpt', 'claude', 'kimi', 'gemini']
+            .find(candidate => name.startsWith(candidate))
           if (provider !== undefined && name.endsWith('ProxyPassword')) {
             setProxyResults(current => ({ ...current, [provider]: undefined }))
           }

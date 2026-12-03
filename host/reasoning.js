@@ -21,6 +21,8 @@ const FLASH_LITE_25 = { ...FLASH_25, defaultEffort: 'off' }
 const PRO_3 = { levels: ['low', 'high'], defaultEffort: 'high' }
 const PRO_31 = { levels: ['low', 'medium', 'high'], defaultEffort: 'high' }
 const FLASH_3 = { levels: ['minimal', 'low', 'medium', 'high'], defaultEffort: 'high' }
+const CLAUDE_ADAPTIVE = { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'high' }
+const KIMI = { efforts: ['low', 'high', 'max'], defaultEffort: 'high' }
 
 function geminiCapability(model) {
   if (/^gemini-2\.5-flash-lite(?:-|$)/.test(model)) return FLASH_LITE_25
@@ -35,6 +37,8 @@ function geminiCapability(model) {
 /** Exact-model reasoning declaration consumed by DSH's native model selector. */
 export function reasoningForModel(provider, model) {
   const capability = provider === 'chatgpt' ? CODEX
+    : provider === 'claude' ? CLAUDE_ADAPTIVE
+    : provider === 'kimi' ? KIMI
     : provider === 'gemini' ? geminiCapability(model) : undefined
   if (capability === undefined) return undefined
   const ids = capability.efforts ?? capability.levels ?? Object.keys(capability.budgets)
@@ -49,6 +53,34 @@ export function reasoningForModel(provider, model) {
     })),
     defaultEffort: capability.defaultEffort,
   }
+}
+
+/**
+ * Map a harness effort onto Anthropic adaptive thinking.
+ * @param {string} effort - selected effort.
+ * @returns {{ thinking: object, output_config: object }} request fields.
+ */
+export function claudeThinkingConfig(effort) {
+  if (!CLAUDE_ADAPTIVE.efforts.includes(effort)) {
+    throw new Error(`Unsupported reasoning effort "${effort}" for Claude.`)
+  }
+  return {
+    thinking: { type: 'adaptive', display: 'summarized' },
+    output_config: { effort },
+  }
+}
+
+/**
+ * Map a harness effort onto Kimi's OpenAI-compatible reasoning effort.
+ * @param {string} effort - selected effort.
+ * @returns {'low' | 'high' | 'max'} the wire value.
+ */
+export function kimiReasoningEffort(effort) {
+  if (effort === 'low') return 'low'
+  if (effort === 'high') return 'high'
+  if (effort === 'max' || effort === 'xhigh') return 'max'
+  if (effort === 'medium') return 'high'
+  throw new Error(`Unsupported reasoning effort "${effort}" for Kimi.`)
 }
 
 /** Serialize only a supported explicit choice. Undefined leaves Google's default. */

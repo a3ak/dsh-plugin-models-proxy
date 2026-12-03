@@ -16,7 +16,9 @@ import {
 } from './host/config.js'
 import { registerApiRoutes } from './host/api.js'
 import { ChatGptAdapter } from './host/adapters/chatgpt.js'
+import { ClaudeAdapter } from './host/adapters/claude.js'
 import { GeminiAdapter } from './host/adapters/gemini.js'
+import { KimiAdapter } from './host/adapters/kimi.js'
 import { OAuthManager } from './host/oauth.js'
 import { Transport } from './host/transport.js'
 
@@ -34,6 +36,8 @@ export function apply(ctx, config) {
   const auth = new OAuthManager({ ctx, config, transport })
   const adapters = {
     chatgpt: new ChatGptAdapter({ config, auth, transport }),
+    claude: new ClaudeAdapter({ config, auth, transport }),
+    kimi: new KimiAdapter({ config, auth, transport }),
     gemini: new GeminiAdapter({ config, auth, transport }),
   }
   /** Live adapter registrations, one per enabled provider route. */

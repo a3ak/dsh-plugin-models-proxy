@@ -143,6 +143,8 @@ export class OAuthManager {
     this.refreshErrors = new Map()
     /** Provider notices such as a refused Code Assist tier. */
     this.notices = new Map()
+    /** Device-flow failures, cleared when a new attempt starts. */
+    this.flowErrors = new Map()
     this.startAutoRefresh()
   }
 
@@ -222,11 +224,11 @@ export class OAuthManager {
     if (!PROVIDERS.includes(provider)) throw new Error(`Unknown provider route: ${provider}`)
     this.recentAttempts(provider)
     this.cancel(provider)
+    this.flowErrors.delete(provider)
+    if (provider === 'kimi') return await this.beginDevice(provider)
     const settings = this.settings(provider)
     if (settings.clientId === '') {
-      throw new Error(provider === 'gemini'
-        ? 'Set the Google OAuth Client ID for Gemini in this page first.'
-        : 'Set the OAuth Client ID for ChatGPT in this page first.')
+      throw new Error(`Set the OAuth Client ID for ${PROVIDER_LABELS[provider]} in this page first.`)
     }
     const verifier = crypto.randomBytes(32).toString('base64url')
     const challenge = crypto.createHash('sha256').update(verifier).digest('base64url')
@@ -247,6 +249,8 @@ export class OAuthManager {
       if (provider === 'chatgpt') {
         params.set('id_token_add_organizations', 'true')
         params.set('codex_cli_simplified_flow', 'true')
+      } else if (provider === 'claude') {
+        params.set('code', 'true')
       } else {
         params.set('access_type', 'offline')
         params.set('prompt', 'consent')
@@ -287,6 +291,112 @@ export class OAuthManager {
       listening: attempt.warning === undefined,
       ...attempt.warning === undefined ? {} : { warning: attempt.warning },
     }
+  }
+
+  /**
+   * Start Kimi's RFC 8628 device authorization. The browser opens the
+   * verification page and the Host polls the token endpoint until the account
+   * approves the code.
+   * @param {string} provider - provider route.
+   * @returns {Promise<object>} the verification URL and user code for the page.
+   */
+  async beginDevice(provider) {
+    const settings = this.settings(provider)
+    const proxy = await this.proxy(provider)
+    const response = await this.transport.fetch(proxy, `${settings.authUrl.replace(/\/+$/, '')}/api/oauth/device_authorization`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: new URLSearchParams({ client_id: settings.clientId }).toString(),
+    })
+    const text = await response.text()
+    if (!response.ok) throw new Error(`Device authorization failed (HTTP ${response.status}): ${text.slice(0, 400)}`)
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new Error('Device authorization returned a non-JSON body.')
+    }
+    if (typeof data.device_code !== 'string' || typeof data.user_code !== 'string'
+      || typeof data.verification_uri !== 'string') {
+      throw new Error('Device authorization response is missing device_code, user_code, or verification_uri.')
+    }
+    const attempt = {
+      provider,
+      device: true,
+      deviceCode: data.device_code,
+      userCode: data.user_code,
+      authUrl: typeof data.verification_uri_complete === 'string' ? data.verification_uri_complete : data.verification_uri,
+      redirectUri: '',
+      intervalSeconds: Number.isFinite(data.interval) && data.interval > 0 ? data.interval : 5,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + (Number.isFinite(data.expires_in) && data.expires_in > 0 ? data.expires_in : 900) * 1000,
+    }
+    this.pending.set(provider, attempt)
+    this.scheduleDevicePoll(attempt)
+    return {
+      authUrl: attempt.authUrl,
+      redirectUri: '',
+      listening: true,
+      device: true,
+      userCode: attempt.userCode,
+    }
+  }
+
+  /** Poll one device attempt until it completes, fails, or expires. */
+  scheduleDevicePoll(attempt) {
+    const poll = async () => {
+      if (this.pending.get(attempt.provider) !== attempt) return
+      if (Date.now() >= attempt.expiresAt) {
+        this.pending.delete(attempt.provider)
+        this.flowErrors.set(attempt.provider, 'The device code expired. Start sign-in again.')
+        return
+      }
+      const settings = this.settings(attempt.provider)
+      try {
+        const proxy = await this.proxy(attempt.provider)
+        const response = await this.transport.fetch(proxy, settings.tokenUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+          body: new URLSearchParams({
+            client_id: settings.clientId,
+            device_code: attempt.deviceCode,
+            grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+          }).toString(),
+        })
+        const text = await response.text()
+        let data = {}
+        try {
+          data = JSON.parse(text)
+        } catch {
+          // A gateway error page is reported below through the status code.
+        }
+        if (response.ok && typeof data.access_token === 'string') {
+          await writeToken(this.ctx, attempt.provider, tokenRecord(attempt.provider, data))
+          this.pending.delete(attempt.provider)
+          this.flowErrors.delete(attempt.provider)
+          return
+        }
+        if (data.error === 'authorization_pending') {
+          this.scheduleDevicePoll(attempt)
+          return
+        }
+        if (data.error === 'slow_down') {
+          attempt.intervalSeconds += 5
+          this.scheduleDevicePoll(attempt)
+          return
+        }
+        this.pending.delete(attempt.provider)
+        this.flowErrors.set(attempt.provider, data.error_description
+          ?? data.error
+          ?? `Device token request failed (HTTP ${response.status}).`)
+      } catch (error) {
+        this.pending.delete(attempt.provider)
+        this.flowErrors.set(attempt.provider, error instanceof Error ? error.message : String(error))
+      }
+    }
+    const timer = setTimeout(() => { void poll() }, attempt.intervalSeconds * 1000)
+    timer.unref?.()
+    this.timers.add(timer)
   }
 
   /** Answer the browser redirect, exchange the code, and settle the attempt. */
@@ -356,10 +466,17 @@ export class OAuthManager {
       }
       state = url.searchParams.get('state') ?? undefined
       code = url.searchParams.get('code') ?? ''
+    } else if (provider === 'claude' && trimmed.includes('#')) {
+      const [rawCode, rawState] = trimmed.split('#', 2)
+      code = rawCode
+      state = rawState
     }
     if (code === '') throw new Error('The value does not contain an authorization code.')
 
     const pending = this.pending.get(provider)
+    if (pending?.device === true) {
+      throw new Error(`${PROVIDER_LABELS[provider]} uses a device code; open the verification page and approve it there.`)
+    }
     let attempt = pending !== undefined && (state === undefined || state === pending.state) ? pending : undefined
     let historical = false
     if (attempt === undefined && state !== undefined) {
@@ -432,10 +549,23 @@ export class OAuthManager {
       const clientSecret = this.geminiClientSecret(settings, secrets)
       if (clientSecret !== undefined) form.set('client_secret', clientSecret)
     }
+    const body = provider === 'claude'
+      ? JSON.stringify({
+          grant_type: 'authorization_code',
+          client_id: settings.clientId,
+          code,
+          state: attempt.state,
+          redirect_uri: attempt.redirectUri,
+          code_verifier: attempt.verifier,
+        })
+      : form.toString()
     const response = await this.transport.fetch(proxy, settings.tokenUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-      body: form.toString(),
+      headers: {
+        'content-type': provider === 'claude' ? 'application/json' : 'application/x-www-form-urlencoded',
+        accept: 'application/json',
+      },
+      body,
     })
     const text = await response.text()
     if (!response.ok) {
@@ -529,10 +659,23 @@ export class OAuthManager {
       const clientSecret = this.geminiClientSecret(settings, secrets)
       if (clientSecret !== undefined) form.set('client_secret', clientSecret)
     }
+    const body = provider === 'claude'
+      ? JSON.stringify({
+          grant_type: 'authorization_code',
+          client_id: settings.clientId,
+          code,
+          state: attempt.state,
+          redirect_uri: attempt.redirectUri,
+          code_verifier: attempt.verifier,
+        })
+      : form.toString()
     const response = await this.transport.fetch(proxy, settings.tokenUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-      body: form.toString(),
+      headers: {
+        'content-type': provider === 'claude' ? 'application/json' : 'application/x-www-form-urlencoded',
+        accept: 'application/json',
+      },
+      body,
     })
     const text = await response.text()
     if (!response.ok) {
@@ -610,6 +753,7 @@ export class OAuthManager {
       authUrl: attempt.authUrl,
       redirectUri: attempt.redirectUri,
       listening: attempt.warning === undefined,
+      ...attempt.device === true ? { device: true, userCode: attempt.userCode } : {},
       ...attempt.warning === undefined ? {} : { warning: attempt.warning },
     }
   }
@@ -643,6 +787,7 @@ export class OAuthManager {
         hasRefreshToken: token?.refreshToken !== undefined,
         ...this.refreshErrors.has(provider) ? { refreshError: this.refreshErrors.get(provider) } : {},
         ...this.notices.has(provider) ? { notice: this.notices.get(provider) } : {},
+        ...this.flowErrors.has(provider) ? { flowError: this.flowErrors.get(provider) } : {},
         secrets: {
           proxyPassword: typeof secrets[proxyPasswordKey(provider)] === 'string'
             || typeof secrets.proxyPassword === 'string',
