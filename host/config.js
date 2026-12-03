@@ -33,6 +33,12 @@ export const PROVIDER_LABELS = {
 }
 
 /**
+ * Page-language choices: `auto` follows the harness locale, while `ru` and `en`
+ * pin this page's copy without changing the rest of the harness.
+ */
+export const PAGE_LANGUAGES = ['auto', 'ru', 'en']
+
+/**
  * Endpoint, OAuth, and catalog defaults per provider. Values that a deployment
  * may need to change stay overridable through the plugin Config; the ones here
  * are the shipped defaults.
@@ -79,6 +85,7 @@ export function configKey(provider, field) {
 
 /** The plugin schema, one volatile field per configurable setting. */
 export const Config = Schema.object({
+  pageLanguage: Schema.union(PAGE_LANGUAGES).default('auto').volatile(),
   globalProxyEnabled: Schema.boolean().default(false).volatile(),
   globalProxyUrl: Schema.string().default('').volatile(),
   globalProxyUsername: Schema.string().default('').volatile(),

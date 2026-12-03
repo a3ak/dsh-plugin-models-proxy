@@ -23,6 +23,9 @@ window.__ModuleLoader__.load({
     const en = {
       intro: 'Sign in with a ChatGPT Plus account and use its Codex models directly in DSH. '
         + 'Tokens and secrets are stored as DSH credential records, never in configuration.',
+      language: 'Plugin page language',
+      languageAuto: 'DSH language',
+      languageFailed: 'The page language could not be saved',
       notSignedIn: 'Not signed in',
       routeInactive: 'Route is not active',
       loading: 'Loading settings…',
@@ -100,6 +103,9 @@ window.__ModuleLoader__.load({
     const ru = {
       intro: 'Войдите через аккаунт ChatGPT Plus и используйте модели Codex прямо в DSH. '
         + 'Токены и секреты хранятся в записях учётных данных DSH, а не в конфигурации.',
+      language: 'Язык страницы плагина',
+      languageAuto: 'Как в DSH',
+      languageFailed: 'Не удалось сохранить язык страницы',
       notSignedIn: 'Вход не выполнен',
       routeInactive: 'Маршрут неактивен',
       loading: 'Загрузка настроек…',
@@ -230,6 +236,10 @@ window.__ModuleLoader__.load({
   padding: 10px 0; background: linear-gradient(to top, var(--dsw-alias-bg-base) 70%, transparent); }
 .om-check { display: flex; align-items: center; gap: 7px; }
 .om-check input { width: auto; }
+.om-lang-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.om-lang-label { color: var(--dsw-alias-label-secondary); }
+.om-lang-select { width: auto; min-width: 150px; }
+.om-lang-error { margin: 0; font-size: 12px; }
 .om-test { margin: 0; font-size: 12px; }
 `
 
@@ -239,12 +249,17 @@ window.__ModuleLoader__.load({
       return String(lang).toLowerCase().startsWith('ru') ? 'ru' : 'en'
     }
 
-    /** Build a translator that prefers the harness locale service. */
-    function makeT(props) {
-      const dict = fallbackLanguage() === 'ru' ? ru : en
+    /**
+     * Build a translator. `auto` follows the harness locale service, while an
+     * explicit `ru` or `en` pins this page's copy to that language.
+     */
+    function makeT(props, lang = 'auto') {
+      const dict = lang === 'ru' ? ru : lang === 'en' ? en : fallbackLanguage() === 'ru' ? ru : en
       return (key) => {
-        const translated = props?.t?.(key)
-        if (typeof translated === 'string' && translated !== '' && translated !== key) return translated
+        if (lang === 'auto') {
+          const translated = props?.t?.(key)
+          if (typeof translated === 'string' && translated !== '' && translated !== key) return translated
+        }
         return dict[key] ?? en[key] ?? key
       }
     }
@@ -716,7 +731,12 @@ window.__ModuleLoader__.load({
 
     /** The page itself. */
     function OAuthModelsPage(props) {
-      const t = makeT(props)
+      const [lang, setLang] = React.useState('auto')
+      const [langError, setLangError] = React.useState(null)
+      const [langSaving, setLangSaving] = React.useState(false)
+      const langTouched = React.useRef(false)
+      const langSeq = React.useRef(0)
+      const t = makeT(props, lang)
       const [data, setData] = React.useState(null)
       const [loadError, setLoadError] = React.useState(null)
       const [draft, setDraft] = React.useState(null)
@@ -751,6 +771,13 @@ window.__ModuleLoader__.load({
         if (data === null || dirty) return
         setDraft(draftFromState(data))
       }, [data, dirty])
+
+      // The saved choice arrives with the first state answer; a choice the user
+      // made since then is not overwritten by a later refresh.
+      React.useEffect(() => {
+        if (data === null || langTouched.current) return
+        if (data.pageLanguage !== undefined) setLang(data.pageLanguage)
+      }, [data])
 
       const pendingAny = data !== null && PROVIDERS.some(provider => data.auth?.[provider]?.pending != null)
       React.useEffect(() => {
@@ -858,6 +885,32 @@ window.__ModuleLoader__.load({
         setDirty(false)
         setError(null)
         setNotice(null)
+      }
+
+      /** Save the page language on its own, leaving unsaved edits untouched. */
+      const changeLanguage = async (value) => {
+        if (value === lang || langSaving) return
+        const previous = lang
+        // Only the latest request may apply; a slower earlier answer is dropped.
+        const seq = ++langSeq.current
+        langTouched.current = true
+        setLang(value)
+        setLangError(null)
+        setLangSaving(true)
+        try {
+          const next = await request('settings', {
+            method: 'POST',
+            body: JSON.stringify({ pageLanguage: value }),
+          })
+          if (next !== null && seq === langSeq.current) setData(next)
+        } catch {
+          if (seq === langSeq.current) {
+            setLang(previous)
+            setLangError(t('languageFailed'))
+          }
+        } finally {
+          if (seq === langSeq.current) setLangSaving(false)
+        }
       }
 
       /** Apply a server answer without touching unsaved edits. */
@@ -1072,6 +1125,21 @@ window.__ModuleLoader__.load({
 
       const globalProxyStored = data.global?.secrets?.proxyPassword === true
       return h('div', { className: 'om-page' },
+        h('div', { className: 'om-lang-box' },
+          h('label', { className: 'om-check' },
+            h('span', { className: 'om-lang-label' }, t('language')),
+            h('select', {
+              className: 'om-select om-lang-select',
+              value: lang,
+              disabled: disabled || langSaving,
+              onChange: event => { void changeLanguage(event.target.value) },
+            },
+            h('option', { value: 'auto' }, t('languageAuto')),
+            h('option', { value: 'ru' }, 'Русский'),
+            h('option', { value: 'en' }, 'English'))),
+          langError === null
+            ? null
+            : h('p', { className: 'om-lang-error om-error', role: 'status' }, langError)),
         h('p', { className: 'om-intro' }, t('intro')),
         loadError === null
           ? null

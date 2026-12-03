@@ -9,6 +9,7 @@
  */
 import {
   GLOBAL_PROXY_PASSWORD_KEY,
+  PAGE_LANGUAGES,
   PROXY_MODES,
   PROVIDERS,
   PROVIDER_LABELS,
@@ -113,7 +114,8 @@ function publicState(deps) {
     proxyUrl: typeof values.globalProxyUrl === 'string' ? values.globalProxyUrl : '',
     proxyUsername: typeof values.globalProxyUsername === 'string' ? values.globalProxyUsername : '',
   }
-  return { providers, global, native: { origin: safeOrigin(deps.webServer) } }
+  const pageLanguage = PAGE_LANGUAGES.includes(values.pageLanguage) ? values.pageLanguage : 'auto'
+  return { providers, global, pageLanguage, native: { origin: safeOrigin(deps.webServer) } }
 }
 
 function safeOrigin(webServer) {
@@ -274,6 +276,13 @@ async function saveSettings(ctx, config, payload) {
     if (effectiveEnabled === true && String(effectiveUrl ?? '').trim() === '') {
       throw new Error('global.proxyUrl is required while the global DSH proxy is enabled.')
     }
+  }
+
+  if (payload !== null && typeof payload === 'object' && payload.pageLanguage !== undefined) {
+    if (!PAGE_LANGUAGES.includes(payload.pageLanguage)) {
+      throw new Error(`pageLanguage must be one of ${PAGE_LANGUAGES.join(', ')}.`)
+    }
+    patch.pageLanguage = payload.pageLanguage
   }
 
   // Secrets are written first: a credentials failure then leaves the rest of
