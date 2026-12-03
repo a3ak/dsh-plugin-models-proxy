@@ -8,6 +8,7 @@
  * `Origin` must match the Host header it arrived with.
  */
 import {
+  CLAUDE_COPY_CODE_REDIRECT_URI,
   GLOBAL_PROXY_PASSWORD_KEY,
   PROXY_MODES,
   PROVIDERS,
@@ -104,7 +105,9 @@ function publicState(deps) {
       callbackPath: settings.callbackPath,
       authUrl: settings.authUrl,
       tokenUrl: settings.tokenUrl,
-      redirectUri: `http://localhost:${settings.callbackPort}${settings.callbackPath}`,
+      redirectUri: provider === 'claude'
+        ? CLAUDE_COPY_CODE_REDIRECT_URI
+        : `http://localhost:${settings.callbackPort}${settings.callbackPath}`,
     }
   }
   const global = {

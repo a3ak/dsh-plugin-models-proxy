@@ -12,6 +12,7 @@ import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import { LlmError } from '@deepseek-ai/dsh-llm'
 import { describeError } from './messages.js'
 import {
+  CLAUDE_COPY_CODE_REDIRECT_URI,
   GEMINI_CLI_CLIENT_ID,
   GEMINI_CLI_CLIENT_SECRET,
   PROXY_MODES,
@@ -233,7 +234,10 @@ export class OAuthManager {
     const verifier = crypto.randomBytes(32).toString('base64url')
     const challenge = crypto.createHash('sha256').update(verifier).digest('base64url')
     const state = crypto.randomBytes(16).toString('hex')
-    const redirectUri = redirectUriOf(settings)
+    // Claude's browser callback is remote-hosted: the page shows a code to
+    // paste, which works even when the browser routes localhost through a proxy.
+    const copyCode = provider === 'claude'
+    const redirectUri = copyCode ? CLAUDE_COPY_CODE_REDIRECT_URI : redirectUriOf(settings)
 
     let authUrl
     {
@@ -268,15 +272,17 @@ export class OAuthManager {
       warning: undefined,
       server: undefined,
     }
-    const server = http.createServer((req, res) => { void this.handleCallback(attempt, req, res) })
-    try {
-      await listen(server, settings.callbackPort)
-    } catch (error) {
-      attempt.warning = `The loopback listener could not open port ${settings.callbackPort} (`
-        + `${error instanceof Error ? error.message : String(error)}). Finish the sign-in in the browser and paste `
-        + 'the final callback URL here.'
+    if (!copyCode) {
+      const server = http.createServer((req, res) => { void this.handleCallback(attempt, req, res) })
+      try {
+        await listen(server, settings.callbackPort)
+      } catch (error) {
+        attempt.warning = `The loopback listener could not open port ${settings.callbackPort} (`
+          + `${error instanceof Error ? error.message : String(error)}). Finish the sign-in in the browser and paste `
+          + 'the final callback URL here.'
+      }
+      attempt.server = server
     }
-    attempt.server = server
     this.pending.set(provider, attempt)
     const timer = setTimeout(() => {
       this.timers.delete(timer)

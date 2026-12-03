@@ -41,6 +41,9 @@ export const PROVIDER_LABELS = {
  * replace it with its own Google Cloud client and secret.
  */
 export const GEMINI_CLI_CLIENT_ID = '681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com'
+/** Anthropic's copy-code redirect, used instead of a loopback listener. */
+export const CLAUDE_COPY_CODE_REDIRECT_URI = 'https://platform.claude.com/oauth/code/callback'
+
 /** Public client secret of the same Gemini CLI client. */
 export const GEMINI_CLI_CLIENT_SECRET = ''
 
