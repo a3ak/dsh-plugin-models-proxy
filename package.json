@@ -4,6 +4,10 @@
   "description": "ChatGPT and Gemini subscription models as native DSH providers, with OAuth sign-in and proxy settings on the bundle's own page",
   "type": "module",
   "main": "./index.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check-syntax.js"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client/index.js",
@@ -19,7 +23,10 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "AGENTS.md",
+    "scripts/check-syntax.js",
+    "tests"
   ],
   "license": "MIT",
   "engines": {

@@ -87,15 +87,6 @@ export const MODEL_CATALOG = {
 /** Context window advertised for a configured model the catalog does not describe. */
 export const FALLBACK_CONTEXT_WINDOW = 128_000
 
-/** Selectable reasoning efforts for the Codex routes; `off` maps to the wire's `none`. */
-export const CHATGPT_REASONING_EFFORTS = [
-  { id: 'off', name: 'Off' },
-  { id: 'low', name: 'Low' },
-  { id: 'medium', name: 'Medium' },
-  { id: 'high', name: 'High' },
-  { id: 'xhigh', name: 'Extra high' },
-]
-
 /** Config key holding one provider's value for a named setting. */
 export function configKey(provider, field) {
   return provider + field.charAt(0).toUpperCase() + field.slice(1)

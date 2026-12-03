@@ -3,11 +3,11 @@
  * selector advertises and what one exact model route reports about itself.
  */
 import {
-  CHATGPT_REASONING_EFFORTS,
   FALLBACK_CONTEXT_WINDOW,
   MODEL_CATALOG,
   providerSettings,
 } from './config.js'
+import { reasoningForModel } from './reasoning.js'
 
 /** One advertised model entry for a provider route. */
 export function modelInfo(provider, id) {
@@ -24,13 +24,12 @@ export function modelInfo(provider, id) {
 /** Exact-route metadata, with the catalog capability or the fallback window. */
 export function resolvedModelInfo(provider, id) {
   const meta = MODEL_CATALOG[provider]?.[id]
+  const reasoning = reasoningForModel(provider, id)
   return {
     ...modelInfo(provider, id),
     context: { contextWindow: meta?.contextWindow ?? FALLBACK_CONTEXT_WINDOW },
     ...meta?.maxTokens === undefined ? {} : { defaultMaxTokens: meta.maxTokens },
-    ...provider === 'chatgpt'
-      ? { reasoning: { efforts: CHATGPT_REASONING_EFFORTS, defaultEffort: 'medium' } }
-      : {},
+    ...reasoning === undefined ? {} : { reasoning },
   }
 }
 

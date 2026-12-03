@@ -5,6 +5,8 @@
  * error mapping.
  */
 
+import { geminiThinkingConfig } from '../reasoning.js'
+
 /** Join the text blocks of one message content array. */
 function textOf(content) {
   if (typeof content === 'string') return content
@@ -86,7 +88,9 @@ export function contentsOf(messages) {
  */
 export function buildGeminiRequest(options, settings) {
   const { system, messages } = splitSystem(options)
+  const thinkingConfig = geminiThinkingConfig(options.model, options.reasoningEffort)
   const generationConfig = {
+    ...thinkingConfig === undefined ? {} : { thinkingConfig },
     ...options.temperature === undefined ? {} : { temperature: options.temperature },
     ...options.maxTokens === undefined ? {} : { maxOutputTokens: options.maxTokens },
   }
@@ -145,6 +149,8 @@ export async function* translateGeminiEvents(events) {
   let nextIndex = 0
   let textIndex
   let textBuffer = ''
+  let reasoningIndex
+  let reasoningBuffer = ''
   let usage
   let finishKind = 'stop'
   let sawToolCall = false
@@ -160,12 +166,21 @@ export async function* translateGeminiEvents(events) {
     if (Array.isArray(parts)) {
       for (const part of parts) {
         if (typeof part?.text === 'string' && part.text !== '') {
-          if (textIndex === undefined) {
-            textIndex = nextIndex++
-            yield { type: 'block-start', index: textIndex, blockType: 'text' }
+          if (part.thought === true) {
+            if (reasoningIndex === undefined) {
+              reasoningIndex = nextIndex++
+              yield { type: 'block-start', index: reasoningIndex, blockType: 'reasoning' }
+            }
+            reasoningBuffer += part.text
+            yield { type: 'reasoning-delta', index: reasoningIndex, text: part.text }
+          } else {
+            if (textIndex === undefined) {
+              textIndex = nextIndex++
+              yield { type: 'block-start', index: textIndex, blockType: 'text' }
+            }
+            textBuffer += part.text
+            yield { type: 'text-delta', index: textIndex, text: part.text }
           }
-          textBuffer += part.text
-          yield { type: 'text-delta', index: textIndex, text: part.text }
         }
         if (part?.functionCall !== null && typeof part?.functionCall === 'object') {
           const index = nextIndex++
@@ -189,6 +204,9 @@ export async function* translateGeminiEvents(events) {
     }
   }
 
+  if (reasoningIndex !== undefined) {
+    yield { type: 'block-end', index: reasoningIndex, block: { type: 'reasoning', text: reasoningBuffer } }
+  }
   if (textIndex !== undefined) {
     yield { type: 'block-end', index: textIndex, block: { type: 'text', text: textBuffer } }
   }
