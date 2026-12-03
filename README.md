@@ -58,16 +58,8 @@ Gemini CLI помечен `UNSUPPORTED_CLIENT`, запросы получают 
 
 ## Claude и Kimi
 
-Оба провайдера подключены в плагине, со своим прокси и reasoning:
-
-- **Claude** — OAuth Claude Code через `https://claude.com/cai/oauth/authorize` и copy-code
-  redirect (`https://platform.claude.com/oauth/code/callback`, без localhost). После авторизации Anthropic
-  показывает код; вставьте его в поле (формат `code#state`). Модели: Sonnet/Opus/Haiku 5.5, Sonnet 4.6 — доступность зависит от тарифа.
-- **Kimi Code** — device flow: **Sign in** показывает код и ссылку на `www.kimi.ai`; откройте её,
-  введите код, плагин сам дождётся токена. Модели: K3, K3-256K, kimi-for-coding, HighSpeed.
-
-Оба используют выбранный маршрут прокси (общий/персональный) и нативные уровни рассуждения
-(Claude — adaptive effort, Kimi — low/high/max). API-ключи не требуются.
+Поддержка Claude и Kimi в плагине удалена: OAuth-флоу этих провайдеров не удалось довести до
+рабочего состояния, а пользователь отказался от них. Плагин снова поддерживает только ChatGPT.
 
 ## Режимы «Чат» и «Работа» в ChatGPT
 

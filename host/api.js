@@ -8,7 +8,6 @@
  * `Origin` must match the Host header it arrived with.
  */
 import {
-  CLAUDE_COPY_CODE_REDIRECT_URI,
   GLOBAL_PROXY_PASSWORD_KEY,
   PROXY_MODES,
   PROVIDERS,
@@ -105,9 +104,7 @@ function publicState(deps) {
       callbackPath: settings.callbackPath,
       authUrl: settings.authUrl,
       tokenUrl: settings.tokenUrl,
-      redirectUri: provider === 'claude'
-        ? CLAUDE_COPY_CODE_REDIRECT_URI
-        : `http://localhost:${settings.callbackPort}${settings.callbackPath}`,
+      redirectUri: `http://localhost:${settings.callbackPort}${settings.callbackPath}`,
     }
   }
   const global = {
@@ -250,10 +247,7 @@ async function saveSettings(ctx, config, payload) {
   const secretsInput = payload !== null && typeof payload === 'object' && payload.secrets !== null
     && typeof payload.secrets === 'object' ? payload.secrets : {}
   const secretPatch = {}
-  for (const name of [
-    'globalProxyPassword', 'chatgptProxyPassword', 'claudeProxyPassword', 'kimiProxyPassword',
-    'geminiProxyPassword', 'geminiClientSecret',
-  ]) {
+  for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
     if (!Object.hasOwn(secretsInput, name)) continue
     const value = secretsInput[name]
     if (value === null) {

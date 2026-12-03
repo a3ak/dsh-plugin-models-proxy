@@ -25,13 +25,11 @@ export {
 }
 
 /** Provider routes this plugin owns, in display order. */
-export const PROVIDERS = ['chatgpt', 'claude', 'kimi', 'gemini']
+export const PROVIDERS = ['chatgpt', 'gemini']
 
 /** Human-readable route names used in diagnostics and the settings page. */
 export const PROVIDER_LABELS = {
   chatgpt: 'ChatGPT',
-  claude: 'Claude',
-  kimi: 'Kimi Code',
   gemini: 'Gemini',
 }
 
@@ -41,9 +39,6 @@ export const PROVIDER_LABELS = {
  * replace it with its own Google Cloud client and secret.
  */
 export const GEMINI_CLI_CLIENT_ID = '681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com'
-/** Anthropic's copy-code redirect, used instead of a loopback listener. */
-export const CLAUDE_COPY_CODE_REDIRECT_URI = 'https://platform.claude.com/oauth/code/callback'
-
 /** Public client secret of the same Gemini CLI client. */
 export const GEMINI_CLI_CLIENT_SECRET = ''
 
@@ -62,26 +57,6 @@ export const PROVIDER_DEFAULTS = {
     callbackPath: '/auth/callback',
     scopes: 'openid profile email offline_access',
     models: ['gpt-6.1-sol', 'gpt-6-sol', 'gpt-5.6-sol', 'gpt-5.6-luna'],
-  },
-  claude: {
-    clientId: '9d1c250a-e61b-44d9-88ed-5944d1962f5e',
-    authUrl: 'https://claude.com/cai/oauth/authorize',
-    tokenUrl: 'https://platform.claude.com/v1/oauth/token',
-    apiBaseUrl: 'https://api.anthropic.com',
-    callbackPort: 53692,
-    callbackPath: '/callback',
-    scopes: 'org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload user:plugins',
-    models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6'],
-  },
-  kimi: {
-    clientId: '17e5f671-d194-4dfb-9706-5516cb48c098',
-    authUrl: 'https://auth.kimi.com',
-    tokenUrl: 'https://auth.kimi.com/api/oauth/token',
-    apiBaseUrl: 'https://api.kimi.com/coding/v1',
-    callbackPort: 53693,
-    callbackPath: '/callback',
-    scopes: '',
-    models: ['k3', 'k3-256k', 'kimi-for-coding', 'kimi-for-coding-highspeed'],
   },
   gemini: {
     clientId: GEMINI_CLI_CLIENT_ID,
@@ -114,18 +89,6 @@ export const MODEL_CATALOG = {
     'gpt-5.5': { name: 'GPT-5.5', contextWindow: 272_000, maxTokens: 128_000 },
     'gpt-5.3-codex-spark': { name: 'GPT-5.3 Codex Spark', contextWindow: 128_000, maxTokens: 128_000 },
   },
-  claude: {
-    'claude-sonnet-5-5': { name: 'Claude Sonnet 5.5', contextWindow: 1_000_000, maxTokens: 128_000 },
-    'claude-opus-5-5': { name: 'Claude Opus 5.5', contextWindow: 1_000_000, maxTokens: 128_000 },
-    'claude-haiku-5-5': { name: 'Claude Haiku 5.5', contextWindow: 200_000, maxTokens: 64_000 },
-    'claude-sonnet-4-6': { name: 'Claude Sonnet 4.6', contextWindow: 1_000_000, maxTokens: 128_000 },
-  },
-  kimi: {
-    k3: { name: 'Kimi K3', contextWindow: 1_048_576, maxTokens: 131_072 },
-    'k3-256k': { name: 'Kimi K3-256K', contextWindow: 262_144, maxTokens: 131_072 },
-    'kimi-for-coding': { name: 'Kimi for Coding', contextWindow: 262_144, maxTokens: 65_536 },
-    'kimi-for-coding-highspeed': { name: 'Kimi for Coding HighSpeed', contextWindow: 262_144, maxTokens: 65_536 },
-  },
   gemini: {
     'gemini-2.5-pro': { name: 'Gemini 2.5 Pro', contextWindow: 1_048_576, maxTokens: 65_536 },
     'gemini-2.5-flash': { name: 'Gemini 2.5 Flash', contextWindow: 1_048_576, maxTokens: 65_536 },
@@ -156,32 +119,6 @@ export const Config = Schema.object({
   chatgptTokenUrl: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.tokenUrl).volatile(),
   chatgptCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.callbackPath).volatile(),
   chatgptScopes: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.scopes).volatile(),
-
-  claudeEnabled: Schema.boolean().default(true).volatile(),
-  claudeClientId: Schema.string().default(PROVIDER_DEFAULTS.claude.clientId).volatile(),
-  claudeApiBaseUrl: Schema.string().default(PROVIDER_DEFAULTS.claude.apiBaseUrl).volatile(),
-  claudeModels: Schema.array(String).default([...PROVIDER_DEFAULTS.claude.models]).volatile(),
-  claudeProxyMode: Schema.union(PROXY_MODES).default('environment').volatile(),
-  claudeProxyUrl: Schema.string().default('').volatile(),
-  claudeProxyUsername: Schema.string().default('').volatile(),
-  claudeCallbackPort: Schema.number().step(1).min(1).max(65_535).default(53692).volatile(),
-  claudeAuthUrl: Schema.string().default(PROVIDER_DEFAULTS.claude.authUrl).volatile(),
-  claudeTokenUrl: Schema.string().default(PROVIDER_DEFAULTS.claude.tokenUrl).volatile(),
-  claudeCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.claude.callbackPath).volatile(),
-  claudeScopes: Schema.string().default(PROVIDER_DEFAULTS.claude.scopes).volatile(),
-
-  kimiEnabled: Schema.boolean().default(true).volatile(),
-  kimiClientId: Schema.string().default(PROVIDER_DEFAULTS.kimi.clientId).volatile(),
-  kimiApiBaseUrl: Schema.string().default(PROVIDER_DEFAULTS.kimi.apiBaseUrl).volatile(),
-  kimiModels: Schema.array(String).default([...PROVIDER_DEFAULTS.kimi.models]).volatile(),
-  kimiProxyMode: Schema.union(PROXY_MODES).default('environment').volatile(),
-  kimiProxyUrl: Schema.string().default('').volatile(),
-  kimiProxyUsername: Schema.string().default('').volatile(),
-  kimiCallbackPort: Schema.number().step(1).min(1).max(65_535).default(53693).volatile(),
-  kimiAuthUrl: Schema.string().default(PROVIDER_DEFAULTS.kimi.authUrl).volatile(),
-  kimiTokenUrl: Schema.string().default(PROVIDER_DEFAULTS.kimi.tokenUrl).volatile(),
-  kimiCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.kimi.callbackPath).volatile(),
-  kimiScopes: Schema.string().default(PROVIDER_DEFAULTS.kimi.scopes).volatile(),
 
   geminiEnabled: Schema.boolean().default(false).volatile(),
   geminiClientId: Schema.string().default(PROVIDER_DEFAULTS.gemini.clientId).volatile(),
