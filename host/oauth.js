@@ -212,6 +212,23 @@ export class OAuthManager {
     return settings.clientId === GEMINI_CLI_CLIENT_ID ? GEMINI_CLI_CLIENT_SECRET : undefined
   }
 
+  /**
+   * Kimi's API returns kimi.com verification links, which are the Chinese
+   * frontend and can render blank outside its region. The international
+   * frontend is kimi.ai and accepts the same user code.
+   */
+  kimiVerificationUrl(url) {
+    try {
+      const parsed = new URL(url)
+      if (parsed.hostname === 'www.kimi.com' || parsed.hostname === 'kimi.com') {
+        parsed.hostname = 'www.kimi.ai'
+      }
+      return parsed.toString()
+    } catch {
+      return url
+    }
+  }
+
   /** Device headers the Kimi OAuth backend expects on token requests. */
   kimiHeaders() {
     return {
@@ -349,7 +366,9 @@ export class OAuthManager {
       device: true,
       deviceCode: data.device_code,
       userCode: data.user_code,
-      authUrl: typeof data.verification_uri_complete === 'string' ? data.verification_uri_complete : data.verification_uri,
+      authUrl: this.kimiVerificationUrl(
+        typeof data.verification_uri_complete === 'string' ? data.verification_uri_complete : data.verification_uri,
+      ),
       redirectUri: '',
       intervalSeconds: Number.isFinite(data.interval) && data.interval > 0 ? data.interval : 5,
       createdAt: Date.now(),
