@@ -100,7 +100,7 @@ test('Kimi stream separates reasoning and final text', async () => {
 
 test('Claude and Kimi reasoning metadata is native', () => {
   assert.deepEqual(reasoningForModel('claude', 'claude-sonnet-5-5').efforts.map(e => e.id), ['low', 'medium', 'high', 'xhigh'])
-  assert.deepEqual(reasoningForModel('kimi', 'k3').efforts.map(e => e.id), ['low', 'high', 'max'])
+  assert.deepEqual(reasoningForModel('kimi', 'k3').efforts.map(e => e.id), ['low', 'high', 'xhigh'])
   assert.equal(reasoningForModel('kimi', 'k3').defaultEffort, 'high')
   assert.throws(() => claudeThinkingConfig('off'), /Unsupported/)
   assert.throws(() => kimiReasoningEffort('off'), /Unsupported/)

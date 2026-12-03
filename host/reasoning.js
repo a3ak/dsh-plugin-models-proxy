@@ -22,7 +22,8 @@ const PRO_3 = { levels: ['low', 'high'], defaultEffort: 'high' }
 const PRO_31 = { levels: ['low', 'medium', 'high'], defaultEffort: 'high' }
 const FLASH_3 = { levels: ['minimal', 'low', 'medium', 'high'], defaultEffort: 'high' }
 const CLAUDE_ADAPTIVE = { efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'high' }
-const KIMI = { efforts: ['low', 'high', 'max'], defaultEffort: 'high' }
+// DSH accepts only its known effort ids; Kimi's wire "max" is advertised as xhigh.
+const KIMI = { efforts: ['low', 'high', 'xhigh'], defaultEffort: 'high' }
 
 function geminiCapability(model) {
   if (/^gemini-2\.5-flash-lite(?:-|$)/.test(model)) return FLASH_LITE_25

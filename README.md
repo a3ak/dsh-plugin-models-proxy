@@ -60,7 +60,7 @@ Gemini CLI помечен `UNSUPPORTED_CLIENT`, запросы получают 
 
 Оба провайдера подключены в плагине, со своим прокси и reasoning:
 
-- **Claude** — OAuth Claude Code через `https://auth.claude.com/oauth/authorize` и copy-code
+- **Claude** — OAuth Claude Code через `https://claude.com/cai/oauth/authorize` и copy-code
   redirect (`https://platform.claude.com/oauth/code/callback`, без localhost). После авторизации Anthropic
   показывает код; вставьте его в поле (формат `code#state`). Модели: Sonnet/Opus/Haiku 5.5, Sonnet 4.6 — доступность зависит от тарифа.
 - **Kimi Code** — device flow: **Sign in** показывает код и ссылку на `www.kimi.ai`; откройте её,

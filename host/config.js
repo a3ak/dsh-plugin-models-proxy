@@ -65,12 +65,12 @@ export const PROVIDER_DEFAULTS = {
   },
   claude: {
     clientId: '9d1c250a-e61b-44d9-88ed-5944d1962f5e',
-    authUrl: 'https://auth.claude.com/oauth/authorize',
-    tokenUrl: 'https://auth.claude.com/v1/oauth/token',
+    authUrl: 'https://claude.com/cai/oauth/authorize',
+    tokenUrl: 'https://platform.claude.com/v1/oauth/token',
     apiBaseUrl: 'https://api.anthropic.com',
     callbackPort: 53692,
     callbackPath: '/callback',
-    scopes: 'user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload',
+    scopes: 'org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload user:plugins',
     models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6'],
   },
   kimi: {
