@@ -39,6 +39,7 @@
 - потоковые ответы и работа с инструментами DSH;
 - выбор уровня рассуждения: Off, Low, Medium, High или Extra high;
 - хранение паролей и токенов только в защищённом хранилище учётных данных DSH;
+- переключение языка страницы плагина (русский или английский) прямо в настройках;
 - интерфейс на русском и английском языках.
 
 ### Требования
@@ -72,6 +73,15 @@ git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
 ```
 
 Затем выберите папку `dsh-plugin-models-proxy` через **Plugins → Add plugin**.
+
+### Язык страницы плагина
+
+Над описанием на странице плагина есть переключатель **Язык страницы плагина**:
+
+- **Как в DSH** — страница следует языку, выбранному в **Settings → General → Language**;
+- **Русский** и **English** — фиксируют язык страницы плагина.
+
+Выбор сохраняется в настройках плагина и действует для этого профиля DSH. Он меняет только страницу плагина: карточка в разделе **Plugins** и страница подробного описания по-прежнему следуют общей настройке языка DSH.
 
 ### Настройка общего прокси для DSH
 
@@ -175,6 +185,7 @@ You can proxy all supported DSH traffic or ChatGPT traffic only.
 - streaming responses and DSH tool support;
 - native reasoning choices: Off, Low, Medium, High, and Extra high;
 - passwords and tokens stored only in DSH Credentials;
+- a page-language switch (Russian or English) inside the plugin settings;
 - English and Russian user interfaces.
 
 ### Requirements
@@ -208,6 +219,15 @@ git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
 ```
 
 Then select the `dsh-plugin-models-proxy` folder through **Plugins → Add plugin**.
+
+### Plugin page language
+
+A **Plugin page language** switch sits above the description on the plugin page:
+
+- **DSH language** follows the language selected in **Settings → General → Language**;
+- **Русский** and **English** pin the plugin page language.
+
+The choice is saved in the plugin settings and applies to this DSH profile. It changes only the plugin page: the **Plugins** card and the detail page still follow the global DSH language setting.
 
 ### Configure a shared proxy for DSH
 
