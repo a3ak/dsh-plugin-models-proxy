@@ -21,7 +21,7 @@ window.__ModuleLoader__.load({
     const PROVIDERS = ['chatgpt']
     /** English copy; also the key source. */
     const en = {
-      intro: 'Sign in with a ChatGPT Plus or Gemini account and use those models directly in DSH. '
+      intro: 'Sign in with a ChatGPT Plus account and use its Codex models directly in DSH. '
         + 'Tokens and secrets are stored as DSH credential records, never in configuration.',
       notSignedIn: 'Not signed in',
       routeInactive: 'Route is not active',
@@ -56,15 +56,12 @@ window.__ModuleLoader__.load({
       enabledHint: 'When off, the route is withdrawn from the DSH model list.',
       clientId: 'OAuth client ID',
       clientIdHint: 'The public client id of the OAuth application the sign-in uses.',
-      geminiClientIdHint: 'Prefilled with the public Gemini CLI OAuth client. Replace it with your own Google Cloud "Desktop app" client if you prefer; the redirect URI below must be allowed there.',
       redirectUri: 'Redirect URI',
       redirectUriHint: 'This exact address must be allowed by the OAuth client.',
       apiBaseUrl: 'API base URL',
       models: 'Models',
       modelsHint: 'Comma or newline separated model ids advertised in the DSH model selector.',
       advertised: 'Advertised in DSH',
-      projectId: 'Google Cloud project id',
-      projectIdHint: 'Detected automatically after sign-in (Code Assist reports it). You can override it here.',
       proxyMode: 'Outbound route',
       proxyEnvironment: 'DSH environment proxy',
       proxyDirect: 'Direct connection',
@@ -75,10 +72,6 @@ window.__ModuleLoader__.load({
       proxyPasswordHint: 'Stored as a credential record and applied to every custom proxy that names a username. Save it before testing a connection.',
       proxyPasswordSet: 'A proxy password is stored. Leave empty to keep it.',
       proxyPasswordClear: 'Clear the stored password',
-      clientSecret: 'OAuth client secret',
-      clientSecretHint: 'Optional. Built in for the Gemini CLI client; set it only when you replace the client with your own confidential one.',
-      clientSecretSet: 'A client secret is stored. Leave empty to keep it.',
-      clientSecretClear: 'Clear the stored secret',
       callbackPort: 'Loopback callback port',
       callbackPortHint: 'The local port the sign-in callback listens on; it must match the redirect URI above.',
       testProxy: 'Test connection',
@@ -100,12 +93,11 @@ window.__ModuleLoader__.load({
       loadFailed: 'Could not read the plugin state',
       retry: 'Retry',
       chatgptName: 'ChatGPT',
-      geminiName: 'Gemini',
     }
 
     /** Russian copy. */
     const ru = {
-      intro: 'Войдите через аккаунт ChatGPT Plus или Gemini и используйте эти модели прямо в DSH. '
+      intro: 'Войдите через аккаунт ChatGPT Plus и используйте модели Codex прямо в DSH. '
         + 'Токены и секреты хранятся в записях учётных данных DSH, а не в конфигурации.',
       notSignedIn: 'Вход не выполнен',
       routeInactive: 'Маршрут неактивен',
@@ -140,7 +132,6 @@ window.__ModuleLoader__.load({
       enabledHint: 'Когда выключено, маршрут убирается из списка моделей DSH.',
       clientId: 'OAuth client ID',
       clientIdHint: 'Публичный идентификатор OAuth-приложения, через которое выполняется вход.',
-      geminiClientIdHint: 'Предзаполнен публичный OAuth-клиент Gemini CLI. Можете заменить его своим клиентом Google Cloud (тип «Desktop app»); указанный ниже redirect URI должен быть разрешён в нём.',
       redirectUri: 'Redirect URI',
       redirectUriHint: 'Этот адрес должен быть разрешён в OAuth-клиенте.',
       apiBaseUrl: 'Базовый URL API',
@@ -148,7 +139,6 @@ window.__ModuleLoader__.load({
       modelsHint: 'Идентификаторы моделей через запятую или с новой строки; показываются в выборе моделей DSH.',
       advertised: 'Объявлено в DSH',
       projectId: 'Идентификатор проекта Google Cloud',
-      projectIdHint: 'Определяется автоматически после входа (Code Assist сообщает проект). Можно переопределить здесь.',
       proxyMode: 'Исходящий маршрут',
       proxyEnvironment: 'Прокси из окружения DSH',
       proxyDirect: 'Прямое подключение',
@@ -159,10 +149,6 @@ window.__ModuleLoader__.load({
       proxyPasswordHint: 'Хранится как запись учётных данных и применяется ко всем своим прокси с логином. Сохраните пароль перед проверкой соединения.',
       proxyPasswordSet: 'Пароль прокси сохранён. Оставьте пустым, чтобы не менять.',
       proxyPasswordClear: 'Удалить сохранённый пароль',
-      clientSecret: 'OAuth client secret',
-      clientSecretHint: 'Необязательно. Для клиента Gemini CLI уже встроен; указывайте только при замене клиента на свой конфиденциальный.',
-      clientSecretSet: 'Client secret сохранён. Оставьте пустым, чтобы не менять.',
-      clientSecretClear: 'Удалить сохранённый секрет',
       callbackPort: 'Порт локального callback',
       callbackPortHint: 'Локальный порт, на котором слушается вход; должен совпадать с redirect URI выше.',
       testProxy: 'Проверить соединение',
@@ -184,7 +170,6 @@ window.__ModuleLoader__.load({
       loadFailed: 'Не удалось прочитать состояние плагина',
       retry: 'Повторить',
       chatgptName: 'ChatGPT',
-      geminiName: 'Gemini',
     }
 
     /** Stylesheet for the page; colours inherit the harness theme. */
@@ -322,14 +307,10 @@ window.__ModuleLoader__.load({
         secrets: {
           globalProxyPassword: '',
           chatgptProxyPassword: '',
-          geminiProxyPassword: '',
-          geminiClientSecret: '',
         },
         clear: {
           globalProxyPassword: false,
           chatgptProxyPassword: false,
-          geminiProxyPassword: false,
-          geminiClientSecret: false,
         },
       }
     }
@@ -362,7 +343,7 @@ window.__ModuleLoader__.load({
         if (Object.keys(changed).length > 0) providers[provider] = changed
       }
       const secrets = {}
-      for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
+      for (const name of ['globalProxyPassword', 'chatgptProxyPassword']) {
         if (draft.clear[name]) secrets[name] = null
         else if (draft.secrets[name] !== '') secrets[name] = draft.secrets[name]
       }
@@ -506,7 +487,7 @@ window.__ModuleLoader__.load({
     /** One provider card: status, sign-in actions, outbound route, and settings. */
     function ProviderCard(props) {
       const { provider, draft, entry, auth, t, busy, callbackUrl, proxyResult, disabled, error, copyState } = props
-      const title = provider === 'chatgpt' ? t('chatgptName') : t('geminiName')
+      const title = t('chatgptName')
       const update = (field, value) => props.onChange(field, value)
       const signedIn = auth?.signedIn === true
       const expired = signedIn && auth.expired === true
@@ -694,7 +675,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'om-grid' },
             h(TextField, {
               label: t('clientId'),
-              hint: provider === 'gemini' ? t('geminiClientIdHint') : t('clientIdHint'),
+              hint: t('clientIdHint'),
               value: entry.clientId,
               disabled,
               onChange: value => update('clientId', value),
@@ -705,15 +686,6 @@ window.__ModuleLoader__.load({
               disabled,
               onChange: value => update('apiBaseUrl', value),
             }),
-            provider === 'gemini'
-              ? h(TextField, {
-                label: t('projectId'),
-                hint: t('projectIdHint'),
-                value: entry.projectId,
-                disabled,
-                onChange: value => update('projectId', value),
-              })
-              : null,
             h(TextField, {
               label: t('callbackPort'),
               hint: t('callbackPortHint'),
@@ -735,21 +707,7 @@ window.__ModuleLoader__.load({
             disabled,
             onChange: value => update('models', value),
           }),
-          provider === 'gemini'
-            ? h(SecretField, {
-              label: t('clientSecret'),
-              hint: props.secretStored.geminiClientSecret ? t('clientSecretSet') : t('clientSecretHint'),
-              value: draft.secrets.geminiClientSecret,
-              stored: props.secretStored.geminiClientSecret,
-              clear: draft.clear.geminiClientSecret,
-              clearLabel: t('clientSecretClear'),
-              showLabel: t('show'),
-              hideLabel: t('hide'),
-              disabled,
-              onChange: value => props.onSecret('geminiClientSecret', value),
-              onClear: value => props.onSecretClear('geminiClientSecret', value),
-            })
-            : null))
+        ))
     }
 
     /** The page itself. */
@@ -841,7 +799,7 @@ window.__ModuleLoader__.load({
           setProxyResults({})
           setGlobalProxyResult(null)
         } else {
-          const provider = name.startsWith('chatgpt') ? 'chatgpt' : name.startsWith('gemini') ? 'gemini' : undefined
+          const provider = name.startsWith('chatgpt') ? 'chatgpt' : undefined
           if (provider !== undefined && name.endsWith('ProxyPassword')) {
             setProxyResults(current => ({ ...current, [provider]: undefined }))
           }
@@ -859,7 +817,7 @@ window.__ModuleLoader__.load({
           setProxyResults({})
           setGlobalProxyResult(null)
         } else {
-          const provider = name.startsWith('chatgpt') ? 'chatgpt' : name.startsWith('gemini') ? 'gemini' : undefined
+          const provider = name.startsWith('chatgpt') ? 'chatgpt' : undefined
           if (provider !== undefined && name.endsWith('ProxyPassword')) {
             setProxyResults(current => ({ ...current, [provider]: undefined }))
           }
@@ -1094,9 +1052,7 @@ window.__ModuleLoader__.load({
           redirectUri: providerInfo.callbackPath === undefined
             ? providerInfo.redirectUri ?? ''
             : `http://localhost:${entry.callbackPort}${providerInfo.callbackPath}`,
-          secretStored: {
-            geminiClientSecret: auth.secrets?.geminiClientSecret === true,
-          },
+          secretStored: {},
           onChange: (field, value) => update(provider, field, value),
           onSecret: updateSecret,
           onSecretClear: clearSecret,

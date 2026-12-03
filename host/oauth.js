@@ -12,8 +12,6 @@ import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import { LlmError } from '@deepseek-ai/dsh-llm'
 import { describeError } from './messages.js'
 import {
-  GEMINI_CLI_CLIENT_ID,
-  GEMINI_CLI_CLIENT_SECRET,
   PROXY_MODES,
   PROVIDERS,
   PROVIDER_LABELS,
@@ -24,7 +22,6 @@ import {
   redirectUriOf,
   snapshot,
 } from './config.js'
-import { codeAssistStatus } from './gemini-assist.js'
 import { needsRefresh, REFRESH_SWEEP_MS } from './refresh-policy.js'
 import { credentialsOf, readSecrets, writeSecrets } from './secrets.js'
 import { clearToken, readToken, writeToken } from './tokens.js'
@@ -35,10 +32,9 @@ const ATTEMPT_TIMEOUT_MS = 10 * 60_000
 /** How long a settled attempt's state stays usable for a late callback paste. */
 const ATTEMPT_RETENTION_MS = 15 * 60_000
 
-/** Endpoints reached by the proxy test, one per provider. */
+/** Endpoint reached by the proxy test. */
 const PROBE_URLS = {
   chatgpt: 'https://auth.openai.com/.well-known/openid-configuration',
-  gemini: 'https://accounts.google.com/.well-known/openid-configuration',
 }
 
 /** Records a removed experimental chat route may have left behind. */
@@ -141,8 +137,6 @@ export class OAuthManager {
     this.refreshing = new Map()
     /** Last automatic-refresh failure per provider, shown on the settings page. */
     this.refreshErrors = new Map()
-    /** Provider notices such as a refused Code Assist tier. */
-    this.notices = new Map()
     this.startAutoRefresh()
   }
 
@@ -152,25 +146,12 @@ export class OAuthManager {
    */
   startAutoRefresh() {
     const sweep = () => { void this.refreshDueTokens() }
-    const initial = setTimeout(() => {
-      sweep()
-      void this.refreshGeminiNotice()
-    }, 15_000)
+    const initial = setTimeout(sweep, 15_000)
     initial.unref?.()
     this.timers.add(initial)
     const timer = setInterval(sweep, REFRESH_SWEEP_MS)
     timer.unref?.()
     this.timers.add(timer)
-  }
-
-  /** Re-read the Code Assist tier so the page can explain a licensing refusal. */
-  async refreshGeminiNotice() {
-    if (this.settings('gemini').projectId !== '') {
-      this.notices.delete('gemini')
-      return
-    }
-    const token = await readToken(this.ctx, 'gemini').catch(() => undefined)
-    if (token !== undefined) await this.discoverGeminiProject(token)
   }
 
   /** Refresh every enabled route whose stored grant is due. */
@@ -199,14 +180,6 @@ export class OAuthManager {
     return providerSettings(this.values(), provider)
   }
 
-  /** Client secret for the Gemini token endpoint: stored value, else the built-in public client's. */
-  geminiClientSecret(settings, secrets) {
-    if (typeof secrets.geminiClientSecret === 'string' && secrets.geminiClientSecret !== '') {
-      return secrets.geminiClientSecret
-    }
-    return settings.clientId === GEMINI_CLI_CLIENT_ID ? GEMINI_CLI_CLIENT_SECRET : undefined
-  }
-
   /** Build the outbound proxy choice for one provider. */
   async proxy(provider) {
     const secrets = await readSecrets(this.ctx)
@@ -224,9 +197,7 @@ export class OAuthManager {
     this.cancel(provider)
     const settings = this.settings(provider)
     if (settings.clientId === '') {
-      throw new Error(provider === 'gemini'
-        ? 'Set the Google OAuth Client ID for Gemini in this page first.'
-        : 'Set the OAuth Client ID for ChatGPT in this page first.')
+      throw new Error('Set the OAuth Client ID for ChatGPT in this page first.')
     }
     const verifier = crypto.randomBytes(32).toString('base64url')
     const challenge = crypto.createHash('sha256').update(verifier).digest('base64url')
@@ -428,10 +399,6 @@ export class OAuthManager {
       code_verifier: attempt.verifier,
       client_id: settings.clientId,
     })
-    if (provider === 'gemini') {
-      const clientSecret = this.geminiClientSecret(settings, secrets)
-      if (clientSecret !== undefined) form.set('client_secret', clientSecret)
-    }
     const response = await this.transport.fetch(proxy, settings.tokenUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
@@ -452,45 +419,7 @@ export class OAuthManager {
     }
     const record = tokenRecord(provider, payload)
     await writeToken(this.ctx, provider, record)
-    if (provider === 'gemini') void this.discoverGeminiProject(record)
     return record
-  }
-
-  /**
-   * Resolve and store the Google Cloud project the Code Assist API reports for
-   * this sign-in, so the settings page never needs it typed in.
-   * @param {object} token - a usable Gemini token record.
-   */
-  async discoverGeminiProject(token) {
-    const settings = this.settings('gemini')
-    if (settings.projectId !== '') return
-    try {
-      const proxy = await this.proxy('gemini')
-      const base = settings.apiBaseUrl.replace(/\/+$/, '')
-      const response = await this.transport.fetch(proxy, `${base}:loadCodeAssist`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json',
-          authorization: `Bearer ${token.accessToken}`,
-        },
-        body: JSON.stringify({}),
-        signal: AbortSignal.timeout(15_000),
-      })
-      if (!response.ok) return
-      const data = await response.json().catch(() => undefined)
-      const { project, notice } = codeAssistStatus(data)
-      if (notice === undefined) this.notices.delete('gemini')
-      else this.notices.set('gemini', notice)
-      if (project === '') return
-      const editor = this.ctx.get('configEditor')
-      const entry = this.ctx.fiber?.entry
-      if (editor === undefined || entry === undefined) return
-      await editor.edit(entry, current => ({ ...current, geminiProjectId: project }))
-      this.notices.delete('gemini')
-    } catch {
-      // Discovery is best-effort; an empty project keeps the account default.
-    }
   }
 
   /**
@@ -525,10 +454,6 @@ export class OAuthManager {
       refresh_token: current.refreshToken,
       client_id: settings.clientId,
     })
-    if (provider === 'gemini') {
-      const clientSecret = this.geminiClientSecret(settings, secrets)
-      if (clientSecret !== undefined) form.set('client_secret', clientSecret)
-    }
     const response = await this.transport.fetch(proxy, settings.tokenUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
@@ -565,11 +490,6 @@ export class OAuthManager {
    */
   async getValidToken(provider) {
     const token = await readToken(this.ctx, provider)
-    if (token !== undefined && provider === 'gemini' && this.settings('gemini').projectId === ''
-      && this.geminiProjectChecked !== true) {
-      this.geminiProjectChecked = true
-      void this.discoverGeminiProject(token)
-    }
     if (token === undefined) {
       throw new LlmError(
         `Sign in to ${PROVIDER_LABELS[provider]} on the OAuth models plugin page to use this provider.`,
@@ -642,13 +562,9 @@ export class OAuthManager {
         expired: token !== undefined && token.expiresAt <= Date.now(),
         hasRefreshToken: token?.refreshToken !== undefined,
         ...this.refreshErrors.has(provider) ? { refreshError: this.refreshErrors.get(provider) } : {},
-        ...this.notices.has(provider) ? { notice: this.notices.get(provider) } : {},
         secrets: {
           proxyPassword: typeof secrets[proxyPasswordKey(provider)] === 'string'
             || typeof secrets.proxyPassword === 'string',
-          ...provider === 'gemini'
-            ? { geminiClientSecret: typeof secrets.geminiClientSecret === 'string' }
-            : {},
         },
       }
     }
@@ -751,7 +667,6 @@ export class OAuthManager {
       if (typeof legacy !== 'string' || legacy === '') return
       await writeSecrets(this.ctx, {
         chatgptProxyPassword: secrets.chatgptProxyPassword ?? legacy,
-        geminiProxyPassword: secrets.geminiProxyPassword ?? legacy,
         proxyPassword: null,
       })
     } catch {

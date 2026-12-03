@@ -1,6 +1,6 @@
 /**
- * OAuth models: ChatGPT and Gemini subscription accounts registered as native
- * DSH model providers.
+ * OAuth models: a ChatGPT subscription account registered as a native DSH model
+ * provider.
  *
  * The Host half registers one `llm` adapter per provider route, declares both
  * routes in the configurable-provider directory, and serves the settings page's
@@ -16,7 +16,6 @@ import {
 } from './host/config.js'
 import { registerApiRoutes } from './host/api.js'
 import { ChatGptAdapter } from './host/adapters/chatgpt.js'
-import { GeminiAdapter } from './host/adapters/gemini.js'
 import { OAuthManager } from './host/oauth.js'
 import { Transport } from './host/transport.js'
 
@@ -34,7 +33,6 @@ export function apply(ctx, config) {
   const auth = new OAuthManager({ ctx, config, transport })
   const adapters = {
     chatgpt: new ChatGptAdapter({ config, auth, transport }),
-    gemini: new GeminiAdapter({ config, auth, transport }),
   }
   /** Live adapter registrations, one per enabled provider route. */
   const registrations = new Map()

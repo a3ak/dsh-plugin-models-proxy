@@ -30,7 +30,7 @@ test('non-finite numbers and non-scalar values are dropped', () => {
 })
 
 test('a selected custom proxy without a URL fails instead of falling back', () => {
-  const route = proxySettingsFor('gemini', { proxyMode: 'custom', proxyUrl: '', proxyUsername: '' }, {})
+  const route = proxySettingsFor('chatgpt', { proxyMode: 'custom', proxyUrl: '', proxyUsername: '' }, {})
   assert.equal(route.mode, 'unavailable')
   assert.match(route.reason, /no proxy URL/i)
   assert.match(route.reason, /refusing to connect/i)
@@ -49,14 +49,14 @@ test('a configured proxy route never silently becomes the environment route', ()
 })
 
 test('each route reads its own password; the shared route reads the shared one', () => {
-  const secrets = { chatgptProxyPassword: 'chat', geminiProxyPassword: 'gem', globalProxyPassword: 'shared' }
-  const custom = proxySettingsFor('gemini', { proxyMode: 'custom', proxyUrl: 'http://127.0.0.1:9', proxyUsername: 'u' }, secrets)
-  assert.equal(custom.password, 'gem')
-  const shared = proxySettingsFor('gemini', { proxyMode: 'global', proxyUrl: 'http://127.0.0.1:9', proxyUsername: 'u' }, secrets)
+  const secrets = { chatgptProxyPassword: 'chat', globalProxyPassword: 'shared' }
+  const custom = proxySettingsFor('chatgpt', { proxyMode: 'custom', proxyUrl: 'http://127.0.0.1:9', proxyUsername: 'u' }, secrets)
+  assert.equal(custom.password, 'chat')
+  const shared = proxySettingsFor('chatgpt', { proxyMode: 'global', proxyUrl: 'http://127.0.0.1:9', proxyUsername: 'u' }, secrets)
   assert.equal(shared.password, 'shared')
-  const direct = proxySettingsFor('gemini', { proxyMode: 'direct' }, secrets)
+  const direct = proxySettingsFor('chatgpt', { proxyMode: 'direct' }, secrets)
   assert.equal(direct.mode, 'direct')
-  const environment = proxySettingsFor('gemini', { proxyMode: 'environment' }, secrets)
+  const environment = proxySettingsFor('chatgpt', { proxyMode: 'environment' }, secrets)
   assert.equal(environment.mode, 'environment')
 })
 
@@ -69,29 +69,3 @@ test('tokens are renewed ahead of expiry, and an unknown expiry counts as due', 
   assert.equal(needsRefresh({}, now), true)
 })
 
-import { classifyHttpFailure } from '../host/provider-error.js'
-import { codeAssistStatus } from '../host/gemini-assist.js'
-
-test('a Code Assist licensing 403 is not reported as an invalid API key', () => {
-  const body = '{"error":{"details":[{"reason":"SUBSCRIPTION_REQUIRED"}],"status":"PERMISSION_DENIED"}}'
-  const classified = classifyHttpFailure(403, body)
-  assert.equal(classified.code, 'SUBSCRIPTION_REQUIRED')
-  assert.match(classified.hint, /license/i)
-  assert.equal(classifyHttpFailure(401, '{}').code, 'AUTH')
-  assert.equal(classifyHttpFailure(403, 'plain forbidden').code, 'AUTH')
-})
-
-test('Code Assist status adopts a project and explains a refused tier', () => {
-  assert.deepEqual(codeAssistStatus({ cloudaicompanionProject: 'p-1' }), { project: 'p-1' })
-  const freeRefused = codeAssistStatus({
-    ineligibleTiers: [{ tierId: 'free-tier', reasonCode: 'UNSUPPORTED_CLIENT' }],
-    allowedTiers: [{ id: 'standard-tier', userDefinedCloudaicompanionProject: true }],
-  })
-  assert.equal(freeRefused.project, '')
-  assert.match(freeRefused.notice, /бесплатный Code Assist/i)
-  const needsProject = codeAssistStatus({
-    allowedTiers: [{ id: 'standard-tier', userDefinedCloudaicompanionProject: true }],
-  })
-  assert.match(needsProject.notice, /project id/i)
-  assert.deepEqual(codeAssistStatus({}), { project: '' })
-})

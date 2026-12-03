@@ -202,10 +202,6 @@ function configPatch(payload, current) {
         if (models.length === 0) throw new Error(`${provider}.models cannot be empty.`)
         patch[configKey(provider, 'models')] = models
       }
-      if (provider === 'gemini') {
-        const projectId = stringField(input.projectId, 'gemini.projectId', LIMITS.projectId)
-        if (projectId !== undefined) patch.geminiProjectId = projectId
-      }
       if (input.proxyMode !== undefined) {
         if (!PROXY_MODES.includes(input.proxyMode)) {
           throw new Error(`${provider}.proxyMode must be one of ${PROXY_MODES.join(', ')}.`)
@@ -247,7 +243,7 @@ async function saveSettings(ctx, config, payload) {
   const secretsInput = payload !== null && typeof payload === 'object' && payload.secrets !== null
     && typeof payload.secrets === 'object' ? payload.secrets : {}
   const secretPatch = {}
-  for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
+  for (const name of ['globalProxyPassword', 'chatgptProxyPassword']) {
     if (!Object.hasOwn(secretsInput, name)) continue
     const value = secretsInput[name]
     if (value === null) {

@@ -25,22 +25,12 @@ export {
 }
 
 /** Provider routes this plugin owns, in display order. */
-export const PROVIDERS = ['chatgpt', 'gemini']
+export const PROVIDERS = ['chatgpt']
 
 /** Human-readable route names used in diagnostics and the settings page. */
 export const PROVIDER_LABELS = {
   chatgpt: 'ChatGPT',
-  gemini: 'Gemini',
 }
-
-/**
- * Public OAuth client shipped by the open-source Gemini CLI. It is the
- * de-facto loopback client for Gemini Code Assist sign-in; a deployment may
- * replace it with its own Google Cloud client and secret.
- */
-export const GEMINI_CLI_CLIENT_ID = '681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com'
-/** Public client secret of the same Gemini CLI client. */
-export const GEMINI_CLI_CLIENT_SECRET = ''
 
 /**
  * Endpoint, OAuth, and catalog defaults per provider. Values that a deployment
@@ -57,18 +47,6 @@ export const PROVIDER_DEFAULTS = {
     callbackPath: '/auth/callback',
     scopes: 'openid profile email offline_access',
     models: ['gpt-6.1-sol', 'gpt-6-sol', 'gpt-5.6-sol', 'gpt-5.6-luna'],
-  },
-  gemini: {
-    clientId: GEMINI_CLI_CLIENT_ID,
-    authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
-    tokenUrl: 'https://oauth2.googleapis.com/token',
-    apiBaseUrl: 'https://cloudcode-pa.googleapis.com/v1internal',
-    callbackPort: 8085,
-    callbackPath: '/oauth2callback',
-    scopes: 'https://www.googleapis.com/auth/cloud-platform '
-      + 'https://www.googleapis.com/auth/userinfo.email '
-      + 'https://www.googleapis.com/auth/userinfo.profile',
-    models: ['gemini-2.5-pro', 'gemini-2.5-flash'],
   },
 }
 
@@ -88,10 +66,6 @@ export const MODEL_CATALOG = {
     'gpt-5.6-terra': { name: 'GPT-5.6 Terra', contextWindow: 272_000, maxTokens: 128_000 },
     'gpt-5.5': { name: 'GPT-5.5', contextWindow: 272_000, maxTokens: 128_000 },
     'gpt-5.3-codex-spark': { name: 'GPT-5.3 Codex Spark', contextWindow: 128_000, maxTokens: 128_000 },
-  },
-  gemini: {
-    'gemini-2.5-pro': { name: 'Gemini 2.5 Pro', contextWindow: 1_048_576, maxTokens: 65_536 },
-    'gemini-2.5-flash': { name: 'Gemini 2.5 Flash', contextWindow: 1_048_576, maxTokens: 65_536 },
   },
 }
 
@@ -120,19 +94,6 @@ export const Config = Schema.object({
   chatgptCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.callbackPath).volatile(),
   chatgptScopes: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.scopes).volatile(),
 
-  geminiEnabled: Schema.boolean().default(false).volatile(),
-  geminiClientId: Schema.string().default(PROVIDER_DEFAULTS.gemini.clientId).volatile(),
-  geminiApiBaseUrl: Schema.string().default(PROVIDER_DEFAULTS.gemini.apiBaseUrl).volatile(),
-  geminiProjectId: Schema.string().default('').volatile(),
-  geminiModels: Schema.array(String).default([...PROVIDER_DEFAULTS.gemini.models]).volatile(),
-  geminiProxyMode: Schema.union(PROXY_MODES).default('environment').volatile(),
-  geminiProxyUrl: Schema.string().default('').volatile(),
-  geminiProxyUsername: Schema.string().default('').volatile(),
-  geminiCallbackPort: Schema.number().step(1).min(1).max(65_535).default(8085).volatile(),
-  geminiAuthUrl: Schema.string().default(PROVIDER_DEFAULTS.gemini.authUrl).volatile(),
-  geminiTokenUrl: Schema.string().default(PROVIDER_DEFAULTS.gemini.tokenUrl).volatile(),
-  geminiCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.gemini.callbackPath).volatile(),
-  geminiScopes: Schema.string().default(PROVIDER_DEFAULTS.gemini.scopes).volatile(),
 })
 
 /** Read every current config value, resolving the volatile references. */
@@ -176,9 +137,7 @@ export function providerSettings(values, provider) {
   const effectiveUrl = mode === 'global' ? globalProxyUrl : customProxyUrl
   const effectiveUsername = mode === 'global' ? globalProxyUsername : text('proxyUsername', '')
   return {
-    // Gemini is retired: Google withdrew OAuth access for the Gemini CLI client
-    // and offers no API-free workaround for a web subscription.
-    enabled: provider === 'gemini' ? false : values[configKey(provider, 'enabled')] !== false,
+    enabled: values[configKey(provider, 'enabled')] !== false,
     clientId: text('clientId', defaults.clientId),
     authUrl: text('authUrl', defaults.authUrl),
     tokenUrl: text('tokenUrl', defaults.tokenUrl),
@@ -186,7 +145,6 @@ export function providerSettings(values, provider) {
     callbackPort: positivePort(values[configKey(provider, 'callbackPort')], defaults.callbackPort),
     callbackPath: normalizePath(text('callbackPath', defaults.callbackPath)),
     scopes: text('scopes', defaults.scopes),
-    projectId: provider === 'gemini' ? text('projectId', '') : '',
     models: modelIds(values[configKey(provider, 'models')], provider),
     proxyMode: mode,
     proxyUrl: effectiveUrl,
