@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Models proxy",
-    "description": "Configure one fail-closed HTTP proxy for compatible outbound traffic across DSH, and optionally route only the ChatGPT OAuth provider through a dedicated proxy. ChatGPT Plus models appear natively in DSH; tokens and proxy passwords stay in credential records.",
+    "description": "Set up a shared HTTP proxy for supported DSH requests or a separate proxy just for ChatGPT. If the selected proxy is unavailable, the request fails instead of connecting directly. To add the ChatGPT models available with your subscription to the DSH model list, select “Sign in” on the plugin page.",
     "detail": "docs/DETAIL.md"
   }
 }
