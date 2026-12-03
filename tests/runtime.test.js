@@ -95,17 +95,3 @@ test('Code Assist status adopts a project and explains a refused tier', () => {
   assert.match(needsProject.notice, /project id/i)
   assert.deepEqual(codeAssistStatus({}), { project: '' })
 })
-
-import { geminiRequestTarget, GEMINI_API_BASE_URL, GEMINI_CODE_ASSIST_BASE_URL } from '../host/gemini-transport.js'
-
-test('a Gemini API key switches the default endpoint to Generative Language', () => {
-  assert.deepEqual(geminiRequestTarget(GEMINI_CODE_ASSIST_BASE_URL, false), {
-    baseUrl: GEMINI_CODE_ASSIST_BASE_URL, auth: 'oauth',
-  })
-  assert.deepEqual(geminiRequestTarget(GEMINI_CODE_ASSIST_BASE_URL, true), {
-    baseUrl: GEMINI_API_BASE_URL, auth: 'apiKey',
-  })
-  assert.deepEqual(geminiRequestTarget('https://gateway.example/v1beta', true), {
-    baseUrl: 'https://gateway.example/v1beta', auth: 'apiKey',
-  })
-})

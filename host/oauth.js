@@ -165,11 +165,6 @@ export class OAuthManager {
 
   /** Re-read the Code Assist tier so the page can explain a licensing refusal. */
   async refreshGeminiNotice() {
-    const secrets = await readSecrets(this.ctx)
-    if (typeof secrets.geminiApiKey === 'string' && secrets.geminiApiKey !== '') {
-      this.notices.delete('gemini')
-      return
-    }
     if (this.settings('gemini').projectId !== '') {
       this.notices.delete('gemini')
       return
@@ -647,17 +642,12 @@ export class OAuthManager {
         expired: token !== undefined && token.expiresAt <= Date.now(),
         hasRefreshToken: token?.refreshToken !== undefined,
         ...this.refreshErrors.has(provider) ? { refreshError: this.refreshErrors.get(provider) } : {},
-        ...this.notices.has(provider) && !(provider === 'gemini' && result[provider].secrets.apiKey === true)
-          ? { notice: this.notices.get(provider) }
-          : {},
+        ...this.notices.has(provider) ? { notice: this.notices.get(provider) } : {},
         secrets: {
           proxyPassword: typeof secrets[proxyPasswordKey(provider)] === 'string'
             || typeof secrets.proxyPassword === 'string',
           ...provider === 'gemini'
-            ? {
-                geminiClientSecret: typeof secrets.geminiClientSecret === 'string',
-                apiKey: typeof secrets.geminiApiKey === 'string' && secrets.geminiApiKey !== '',
-              }
+            ? { geminiClientSecret: typeof secrets.geminiClientSecret === 'string' }
             : {},
         },
       }

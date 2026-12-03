@@ -37,11 +37,6 @@ window.__ModuleLoader__.load({
       proxyGlobalStoredHint: 'The shared proxy password is set in the "Shared HTTP proxy" section.',
       clientIdMissingHint: 'Set the OAuth client ID in Settings to start sign-in.',
       autoRefreshFailed: 'Automatic token refresh failed',
-      apiKeyActive: 'API key configured',
-      geminiApiKey: 'Gemini API key',
-      geminiApiKeyHint: 'Optional. A key from Google AI Studio replaces OAuth for Gemini and uses the Generative Language API; the proxy and reasoning settings still apply.',
-      geminiApiKeySet: 'An API key is stored; Gemini uses it instead of OAuth.',
-      geminiApiKeyClear: 'Remove the stored API key',
       proxyUrlMissing: 'This route is selected but has no proxy URL; model calls will fail instead of connecting around the proxy.',
       copy: 'Copy link',
       copied: 'Link copied',
@@ -126,11 +121,6 @@ window.__ModuleLoader__.load({
       proxyGlobalStoredHint: 'Пароль общего прокси задаётся в разделе «Общий HTTP-прокси».',
       clientIdMissingHint: 'Укажите OAuth client ID в настройках, чтобы начать вход.',
       autoRefreshFailed: 'Автоматическое обновление токена не удалось',
-      apiKeyActive: 'Настроен API key',
-      geminiApiKey: 'Gemini API key',
-      geminiApiKeyHint: 'Необязательно. Ключ из Google AI Studio заменяет OAuth для Gemini и использует Generative Language API; прокси и уровни рассуждения продолжают действовать.',
-      geminiApiKeySet: 'Ключ сохранён: Gemini работает через API key, OAuth не используется.',
-      geminiApiKeyClear: 'Удалить сохранённый API key',
       proxyUrlMissing: 'Маршрут выбран, но URL прокси пуст: запросы к моделям будут завершаться ошибкой, а не обходить прокси.',
       copy: 'Скопировать ссылку',
       copied: 'Ссылка скопирована',
@@ -334,14 +324,12 @@ window.__ModuleLoader__.load({
           chatgptProxyPassword: '',
           geminiProxyPassword: '',
           geminiClientSecret: '',
-          geminiApiKey: '',
         },
         clear: {
           globalProxyPassword: false,
           chatgptProxyPassword: false,
           geminiProxyPassword: false,
           geminiClientSecret: false,
-          geminiApiKey: false,
         },
       }
     }
@@ -374,7 +362,7 @@ window.__ModuleLoader__.load({
         if (Object.keys(changed).length > 0) providers[provider] = changed
       }
       const secrets = {}
-      for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret', 'geminiApiKey']) {
+      for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
         if (draft.clear[name]) secrets[name] = null
         else if (draft.secrets[name] !== '') secrets[name] = draft.secrets[name]
       }
@@ -525,7 +513,6 @@ window.__ModuleLoader__.load({
       const pending = auth?.pending ?? null
       const working = busy !== null
       const needsClientId = entry.clientId.trim() === ''
-      const apiKeyActive = provider === 'gemini' && props.secretStored.geminiApiKey
       const detailsRef = React.useRef(null)
       // The coloured dot carries the state; the text stays label-coloured for contrast.
       const statusClass = 'om-status'
@@ -538,7 +525,7 @@ window.__ModuleLoader__.load({
             signedIn
               ? `${expired ? t('expired') : t('signedIn')}${auth.email ? ` · ${auth.email}` : ''}`
                 + `${auth.expiresAt ? ` · ${t('expires')} ${formatTime(auth.expiresAt)}` : ''}`
-              : apiKeyActive ? t('apiKeyActive') : t('notSignedIn')),
+              : t('notSignedIn')),
           auth.active === false ? h('span', { className: 'om-status om-status-warn' }, t('routeInactive')) : null,
           h('span', { className: 'om-spacer' }),
           h('label', { className: 'om-check' },
@@ -685,21 +672,6 @@ window.__ModuleLoader__.load({
             disabled,
             onChange: value => props.onSecret(proxyPasswordName(provider), value),
             onClear: value => props.onSecretClear(proxyPasswordName(provider), value),
-          })
-          : null,
-        provider === 'gemini'
-          ? h(SecretField, {
-            label: t('geminiApiKey'),
-            hint: apiKeyActive ? t('geminiApiKeySet') : t('geminiApiKeyHint'),
-            value: draft.secrets.geminiApiKey,
-            stored: props.secretStored.geminiApiKey,
-            clear: draft.clear.geminiApiKey,
-            clearLabel: t('geminiApiKeyClear'),
-            showLabel: t('show'),
-            hideLabel: t('hide'),
-            disabled,
-            onChange: value => props.onSecret('geminiApiKey', value),
-            onClear: value => props.onSecretClear('geminiApiKey', value),
           })
           : null,
         h('div', { className: 'om-row' },
@@ -1124,7 +1096,6 @@ window.__ModuleLoader__.load({
             : `http://localhost:${entry.callbackPort}${providerInfo.callbackPath}`,
           secretStored: {
             geminiClientSecret: auth.secrets?.geminiClientSecret === true,
-            geminiApiKey: auth.secrets?.apiKey === true,
           },
           onChange: (field, value) => update(provider, field, value),
           onSecret: updateSecret,

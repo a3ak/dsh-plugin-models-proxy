@@ -6,7 +6,6 @@
  * without remounting the plugin.
  */
 import Schema from '@deepseek-ai/schemastery'
-import { GEMINI_CODE_ASSIST_BASE_URL } from './gemini-transport.js'
 import {
   GLOBAL_PROXY_PASSWORD_KEY,
   PROXY_MODES,
@@ -63,7 +62,7 @@ export const PROVIDER_DEFAULTS = {
     clientId: GEMINI_CLI_CLIENT_ID,
     authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
-    apiBaseUrl: GEMINI_CODE_ASSIST_BASE_URL,
+    apiBaseUrl: 'https://cloudcode-pa.googleapis.com/v1internal',
     callbackPort: 8085,
     callbackPath: '/oauth2callback',
     scopes: 'https://www.googleapis.com/auth/cloud-platform '
