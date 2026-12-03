@@ -24,6 +24,7 @@
     "docs",
     "icon.svg",
     "README.md",
+    "LICENSE",
     "AGENTS.md",
     "scripts/check-syntax.js",
     "tests"
