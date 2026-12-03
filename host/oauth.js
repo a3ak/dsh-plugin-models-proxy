@@ -640,28 +640,27 @@ export class OAuthManager {
       } catch {
         token = undefined
       }
-      const apiKey = provider === 'gemini'
-        && typeof secrets.geminiApiKey === 'string' && secrets.geminiApiKey !== ''
-      const entry = {
+      result[provider] = {
         signedIn: token !== undefined,
         ...token?.email === undefined ? {} : { email: token.email },
         ...token?.expiresAt === undefined ? {} : { expiresAt: token.expiresAt },
         expired: token !== undefined && token.expiresAt <= Date.now(),
         hasRefreshToken: token?.refreshToken !== undefined,
         ...this.refreshErrors.has(provider) ? { refreshError: this.refreshErrors.get(provider) } : {},
-        ...this.notices.has(provider) && !apiKey ? { notice: this.notices.get(provider) } : {},
+        ...this.notices.has(provider) && !(provider === 'gemini' && result[provider].secrets.apiKey === true)
+          ? { notice: this.notices.get(provider) }
+          : {},
         secrets: {
           proxyPassword: typeof secrets[proxyPasswordKey(provider)] === 'string'
             || typeof secrets.proxyPassword === 'string',
           ...provider === 'gemini'
             ? {
                 geminiClientSecret: typeof secrets.geminiClientSecret === 'string',
-                apiKey,
+                apiKey: typeof secrets.geminiApiKey === 'string' && secrets.geminiApiKey !== '',
               }
             : {},
         },
       }
-      result[provider] = entry
     }
     return result
   }
