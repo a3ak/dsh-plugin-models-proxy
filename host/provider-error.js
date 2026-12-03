@@ -8,7 +8,8 @@
 /** Guidance appended when Google rejects the account for a missing Code Assist license. */
 const SUBSCRIPTION_HINT = 'Google Cloud Code Assist rejected this account: no Code Assist license '
   + '(SUBSCRIPTION_REQUIRED). The free individual tier is no longer available to this OAuth client. '
-  + 'Set a Google Cloud project with a Code Assist license in the plugin settings, or use a Gemini API key.'
+  + 'Set a Google Cloud project with a Code Assist license in the plugin settings. '
+  + 'A Gemini PRO web subscription does not grant API access.'
 
 /**
  * Classify one provider HTTP failure.

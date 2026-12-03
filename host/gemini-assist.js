@@ -23,8 +23,8 @@ export function codeAssistStatus(payload) {
     return {
       project,
       notice: 'Google отключил бесплатный Code Assist для этого OAuth-клиента. '
-        + 'Нужен проект Google Cloud с лицензией Code Assist (поле «Google Cloud project id») '
-        + 'или Gemini API key.',
+        + 'Нужен проект Google Cloud с лицензией Code Assist (поле «Google Cloud project id»). '
+        + 'Веб-подписка Gemini PRO не даёт API-доступа.',
     }
   }
   const standard = allowed.find(tier => tier !== null && typeof tier === 'object' && tier.id === 'standard-tier')

@@ -64,11 +64,13 @@ SUBSCRIPTION_REQUIRED` («You do not have a valid license of this product»). Э
 
 1. **Лицензированный проект.** Если у аккаунта есть Code Assist по подписке (Workspace/Enterprise),
    укажите проект Google Cloud в поле **Google Cloud project id** — плагин передаст его в запрос.
-2. **Gemini API key.** Ключ Gemini API работает независимо от Code Assist; его можно подключить
-   нативным провайдером DSH (**Settings → Models**) или попросить добавить режим API key в этот
-   плагин, чтобы сохранить общий прокси и настройку моделей.
-3. **Antigravity.** Google предлагает миграцию на Antigravity; это отдельный продукт, не маршрут
+2. **Antigravity.** Google предлагает миграцию на Antigravity; это отдельный продукт, не маршрут
    DSH.
+
+Плагин намеренно не переключает Gemini на API key и не предлагает платный API как замену
+подписки: проект развивается строго по OAuth-модели, как ChatGPT. Пока Google не принимает
+OAuth-доступ с этой подпиской, запрос завершится понятной ошибкой, а не тихой сменой способа
+оплаты.
 
 ## Режимы «Чат» и «Работа» в ChatGPT
 
