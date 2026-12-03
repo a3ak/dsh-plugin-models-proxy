@@ -53,6 +53,10 @@ export class Transport {
    * @returns {Promise<Response>} the fetch response.
    */
   async fetch(proxy, url, init) {
+    // A configured proxy that cannot be used must fail the request. Falling
+    // back to the environment or a direct connection would silently bypass the
+    // network policy the user chose.
+    if (proxy.mode === 'unavailable') throw new Error(proxy.reason ?? 'The configured proxy is unavailable.')
     // The environment route is plain `fetch`, which already resolves the
     // process-wide dispatcher `@deepseek-ai/dsh-http-proxy` installed.
     if (proxy.mode === 'environment') return fetch(url, init)

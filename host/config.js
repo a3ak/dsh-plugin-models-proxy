@@ -6,6 +6,23 @@
  * without remounting the plugin.
  */
 import Schema from '@deepseek-ai/schemastery'
+import {
+  GLOBAL_PROXY_PASSWORD_KEY,
+  PROXY_MODES,
+  describeProxy,
+  displayProxyUrl,
+  proxyPasswordKey,
+  proxySettingsFor,
+} from './proxy-choice.js'
+
+export {
+  GLOBAL_PROXY_PASSWORD_KEY,
+  PROXY_MODES,
+  describeProxy,
+  displayProxyUrl,
+  proxyPasswordKey,
+  proxySettingsFor,
+}
 
 /** Provider routes this plugin owns, in display order. */
 export const PROVIDERS = ['chatgpt', 'gemini']
@@ -15,12 +32,6 @@ export const PROVIDER_LABELS = {
   chatgpt: 'ChatGPT',
   gemini: 'Gemini',
 }
-
-/** How outbound requests for one provider leave the process. */
-export const PROXY_MODES = ['global', 'environment', 'direct', 'custom']
-
-/** Secret-record key holding the shared proxy password, used by the `global` mode. */
-export const GLOBAL_PROXY_PASSWORD_KEY = 'globalProxyPassword'
 
 /**
  * Public OAuth client shipped by the open-source Gemini CLI. It is the
@@ -164,9 +175,6 @@ export function providerSettings(values, provider) {
   const globalProxyUsername = typeof values.globalProxyUsername === 'string' ? values.globalProxyUsername.trim() : ''
   const effectiveUrl = mode === 'global' ? globalProxyUrl : customProxyUrl
   const effectiveUsername = mode === 'global' ? globalProxyUsername : text('proxyUsername', '')
-  // A selected mode with no URL cannot proxy anything; report it as the
-  // environment route so the page matches what a request will do.
-  const proxyMode = (mode === 'custom' || mode === 'global') && effectiveUrl === '' ? 'environment' : mode
   return {
     enabled: values[configKey(provider, 'enabled')] !== false,
     clientId: text('clientId', defaults.clientId),
@@ -178,7 +186,7 @@ export function providerSettings(values, provider) {
     scopes: text('scopes', defaults.scopes),
     projectId: provider === 'gemini' ? text('projectId', '') : '',
     models: modelIds(values[configKey(provider, 'models')], provider),
-    proxyMode,
+    proxyMode: mode,
     proxyUrl: effectiveUrl,
     proxyUsername: effectiveUsername,
   }
@@ -187,49 +195,6 @@ export function providerSettings(values, provider) {
 /** The redirect URI a provider's OAuth client must allow. */
 export function redirectUriOf(settings, host = 'localhost') {
   return `http://${host}:${settings.callbackPort}${settings.callbackPath}`
-}
-
-/** Secret-record key holding one provider's custom proxy password. */
-export function proxyPasswordKey(provider) {
-  return `${provider}ProxyPassword`
-}
-
-/** Outbound proxy choice for one provider, with the matching secret password folded in. */
-export function proxySettingsFor(provider, settings, secrets) {
-  if (settings.proxyMode === 'direct') return { mode: 'direct' }
-  if ((settings.proxyMode === 'custom' || settings.proxyMode === 'global') && settings.proxyUrl !== '') {
-    // The pre-release record held one shared password; keep reading it until a
-    // per-provider value is stored.
-    const password = settings.proxyMode === 'global'
-      ? secrets[GLOBAL_PROXY_PASSWORD_KEY]
-      : secrets[proxyPasswordKey(provider)] ?? secrets.proxyPassword
-    return {
-      mode: 'custom',
-      url: settings.proxyUrl,
-      username: settings.proxyUsername,
-      password: typeof password === 'string' ? password : '',
-    }
-  }
-  return { mode: 'environment' }
-}
-
-/** A proxy URL with any embedded credentials removed, for display and diagnostics. */
-export function displayProxyUrl(url) {
-  try {
-    const parsed = new URL(url)
-    parsed.username = ''
-    parsed.password = ''
-    return parsed.toString()
-  } catch {
-    return url.replace(/\/\/[^/@]*@/, '//')
-  }
-}
-
-/** A short human description of one provider's outbound route, for diagnostics. */
-export function describeProxy(proxy) {
-  if (proxy.mode === 'direct') return 'direct connection'
-  if (proxy.mode === 'custom') return displayProxyUrl(proxy.url)
-  return 'environment proxy (HTTPS_PROXY/HTTP_PROXY)'
 }
 
 function positivePort(value, fallback) {

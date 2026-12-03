@@ -36,6 +36,8 @@ window.__ModuleLoader__.load({
       proxyGlobal: 'Shared proxy (plugin settings)',
       proxyGlobalStoredHint: 'The shared proxy password is set in the "Shared HTTP proxy" section.',
       clientIdMissingHint: 'Set the OAuth client ID in Settings to start sign-in.',
+      autoRefreshFailed: 'Automatic token refresh failed',
+      proxyUrlMissing: 'This route is selected but has no proxy URL; model calls will fail instead of connecting around the proxy.',
       copy: 'Copy link',
       copied: 'Link copied',
       copyFailed: 'Could not copy — select the link field instead.',
@@ -118,6 +120,8 @@ window.__ModuleLoader__.load({
       proxyGlobal: 'Общий прокси (из настроек плагина)',
       proxyGlobalStoredHint: 'Пароль общего прокси задаётся в разделе «Общий HTTP-прокси».',
       clientIdMissingHint: 'Укажите OAuth client ID в настройках, чтобы начать вход.',
+      autoRefreshFailed: 'Автоматическое обновление токена не удалось',
+      proxyUrlMissing: 'Маршрут выбран, но URL прокси пуст: запросы к моделям будут завершаться ошибкой, а не обходить прокси.',
       copy: 'Скопировать ссылку',
       copied: 'Ссылка скопирована',
       copyFailed: 'Не удалось скопировать — выделите ссылку в поле вручную.',
@@ -534,6 +538,12 @@ window.__ModuleLoader__.load({
             t('enabled'))),
         entry.enabled ? null : h('p', { className: 'om-hint' }, t('enabledHint')),
         error ? h('p', { className: 'om-notice om-error', role: 'alert' }, error) : null,
+        auth?.refreshError
+          ? h('p', { className: 'om-hint om-status-warn' }, `${t('autoRefreshFailed')}: ${auth.refreshError}`)
+          : null,
+        (entry.proxyMode === 'custom' || entry.proxyMode === 'global') && entry.proxyUrl.trim() === ''
+          ? h('p', { className: 'om-hint om-status-warn' }, t('proxyUrlMissing'))
+          : null,
         h('div', { className: 'om-row' },
           h('button', {
             type: 'button',

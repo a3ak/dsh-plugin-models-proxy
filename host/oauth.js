@@ -24,6 +24,7 @@ import {
   redirectUriOf,
   snapshot,
 } from './config.js'
+import { needsRefresh, REFRESH_SWEEP_MS } from './refresh-policy.js'
 import { credentialsOf, readSecrets, writeSecrets } from './secrets.js'
 import { clearToken, readToken, writeToken } from './tokens.js'
 
@@ -32,9 +33,6 @@ const ATTEMPT_TIMEOUT_MS = 10 * 60_000
 
 /** How long a settled attempt's state stays usable for a late callback paste. */
 const ATTEMPT_RETENTION_MS = 15 * 60_000
-
-/** Refresh a token this long before it actually expires. */
-const EXPIRY_MARGIN_MS = 60_000
 
 /** Endpoints reached by the proxy test, one per provider. */
 const PROBE_URLS = {
@@ -138,6 +136,41 @@ export class OAuthManager {
     /** Recently settled attempts, so a callback URL pasted after completion still resolves. */
     this.recent = new Map()
     this.timers = new Set()
+    /** In-flight refreshes, so a sweep and a request never race the same grant. */
+    this.refreshing = new Map()
+    /** Last automatic-refresh failure per provider, shown on the settings page. */
+    this.refreshErrors = new Map()
+    this.startAutoRefresh()
+  }
+
+  /**
+   * Renew stored grants before they expire, independently of model calls. The
+   * manual Refresh token button remains available for an immediate retry.
+   */
+  startAutoRefresh() {
+    const sweep = () => { void this.refreshDueTokens() }
+    const initial = setTimeout(sweep, 15_000)
+    initial.unref?.()
+    this.timers.add(initial)
+    const timer = setInterval(sweep, REFRESH_SWEEP_MS)
+    timer.unref?.()
+    this.timers.add(timer)
+  }
+
+  /** Refresh every enabled route whose stored grant is due. */
+  async refreshDueTokens() {
+    const values = this.values()
+    for (const provider of PROVIDERS) {
+      try {
+        if (!providerSettings(values, provider).enabled) continue
+        const token = await readToken(this.ctx, provider)
+        if (token === undefined || token.refreshToken === undefined || !needsRefresh(token)) continue
+        await this.refresh(provider)
+        this.refreshErrors.delete(provider)
+      } catch (error) {
+        this.refreshErrors.set(provider, error instanceof Error ? error.message : String(error))
+      }
+    }
   }
 
   /** Current config values. */
@@ -443,8 +476,25 @@ export class OAuthManager {
     }
   }
 
-  /** Refresh one provider's access token from its stored refresh token. */
-  async refresh(provider) {
+  /**
+   * Refresh one provider's access token from its stored refresh token.
+   * Concurrent callers share one in-flight refresh so a rotated refresh token
+   * is never consumed twice.
+   * @param {string} provider - provider route.
+   * @returns {Promise<object>} the stored, JSON-safe token payload.
+   */
+  refresh(provider) {
+    const running = this.refreshing.get(provider)
+    if (running !== undefined) return running
+    const task = this.refreshNow(provider).finally(() => {
+      if (this.refreshing.get(provider) === task) this.refreshing.delete(provider)
+    })
+    this.refreshing.set(provider, task)
+    return task
+  }
+
+  /** The actual refresh exchange behind the per-provider lock. */
+  async refreshNow(provider) {
     const current = await readToken(this.ctx, provider)
     if (current === undefined) throw new Error(`Sign in to ${PROVIDER_LABELS[provider]} first.`)
     if (current.refreshToken === undefined) {
@@ -487,8 +537,7 @@ export class OAuthManager {
       email: refreshed.email ?? current.email,
       accountId: refreshed.accountId ?? current.accountId,
     }
-    await writeToken(this.ctx, provider, merged)
-    return merged
+    return await writeToken(this.ctx, provider, merged)
   }
 
   /**
@@ -510,7 +559,7 @@ export class OAuthManager {
         'AUTH',
       )
     }
-    if (token.expiresAt - Date.now() > EXPIRY_MARGIN_MS) return token
+    if (!needsRefresh(token)) return token
     if (token.refreshToken === undefined) {
       throw new LlmError(
         `The ${PROVIDER_LABELS[provider]} session expired and has no refresh token; sign in again on the plugin page.`,
@@ -575,6 +624,7 @@ export class OAuthManager {
         ...token?.expiresAt === undefined ? {} : { expiresAt: token.expiresAt },
         expired: token !== undefined && token.expiresAt <= Date.now(),
         hasRefreshToken: token?.refreshToken !== undefined,
+        ...this.refreshErrors.has(provider) ? { refreshError: this.refreshErrors.get(provider) } : {},
         secrets: {
           proxyPassword: typeof secrets[proxyPasswordKey(provider)] === 'string'
             || typeof secrets.proxyPassword === 'string',
@@ -603,9 +653,6 @@ export class OAuthManager {
       if (PROXY_MODES.includes(overrides.proxyMode)) settings.proxyMode = overrides.proxyMode
       if (typeof overrides.proxyUrl === 'string') settings.proxyUrl = overrides.proxyUrl.trim()
       if (typeof overrides.proxyUsername === 'string') settings.proxyUsername = overrides.proxyUsername.trim()
-      if ((settings.proxyMode === 'custom' || settings.proxyMode === 'global') && settings.proxyUrl === '') {
-        settings.proxyMode = 'environment'
-      }
     }
     const secrets = await readSecrets(this.ctx)
     const proxy = proxySettingsFor(provider, settings, secrets)
@@ -742,6 +789,7 @@ export class OAuthManager {
     for (const provider of [...this.pending.keys()]) this.cancel(provider)
     for (const timer of this.timers) clearTimeout(timer)
     this.timers.clear()
+    this.refreshing.clear()
     this.recent.clear()
   }
 }

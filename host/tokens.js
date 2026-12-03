@@ -3,6 +3,7 @@
  * seam so no token ever lands in configuration or in a file this plugin owns.
  */
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
+import { jsonSafeRecord } from './record.js'
 import { credentialsOf } from './secrets.js'
 
 /** Record address for one provider's token grant. */
@@ -33,12 +34,14 @@ export async function readToken(ctx, provider) {
   }
 }
 
-/** Commit one provider's token record. */
+/**
+ * Commit one provider's token record.
+ * @returns {Promise<object>} the JSON-safe payload actually stored.
+ */
 export async function writeToken(ctx, provider, token) {
-  await credentialsOf(ctx).modifyRecord(tokenKey(provider), async () => ({
-    kind: 'grant',
-    payload: { ...token },
-  }))
+  const payload = jsonSafeRecord(token)
+  await credentialsOf(ctx).modifyRecord(tokenKey(provider), async () => ({ kind: 'grant', payload }))
+  return payload
 }
 
 /** Forget one provider's token record. */
