@@ -24,6 +24,7 @@ import {
   redirectUriOf,
   snapshot,
 } from './config.js'
+import { codeAssistStatus } from './gemini-assist.js'
 import { needsRefresh, REFRESH_SWEEP_MS } from './refresh-policy.js'
 import { credentialsOf, readSecrets, writeSecrets } from './secrets.js'
 import { clearToken, readToken, writeToken } from './tokens.js'
@@ -140,6 +141,8 @@ export class OAuthManager {
     this.refreshing = new Map()
     /** Last automatic-refresh failure per provider, shown on the settings page. */
     this.refreshErrors = new Map()
+    /** Provider notices such as a refused Code Assist tier. */
+    this.notices = new Map()
     this.startAutoRefresh()
   }
 
@@ -149,12 +152,25 @@ export class OAuthManager {
    */
   startAutoRefresh() {
     const sweep = () => { void this.refreshDueTokens() }
-    const initial = setTimeout(sweep, 15_000)
+    const initial = setTimeout(() => {
+      sweep()
+      void this.refreshGeminiNotice()
+    }, 15_000)
     initial.unref?.()
     this.timers.add(initial)
     const timer = setInterval(sweep, REFRESH_SWEEP_MS)
     timer.unref?.()
     this.timers.add(timer)
+  }
+
+  /** Re-read the Code Assist tier so the page can explain a licensing refusal. */
+  async refreshGeminiNotice() {
+    if (this.settings('gemini').projectId !== '') {
+      this.notices.delete('gemini')
+      return
+    }
+    const token = await readToken(this.ctx, 'gemini').catch(() => undefined)
+    if (token !== undefined) await this.discoverGeminiProject(token)
   }
 
   /** Refresh every enabled route whose stored grant is due. */
@@ -458,19 +474,20 @@ export class OAuthManager {
           accept: 'application/json',
           authorization: `Bearer ${token.accessToken}`,
         },
-        body: JSON.stringify({ metadata: { pluginType: 'GEMINI_CLI', pluginVersion: '0.2.2' } }),
+        body: JSON.stringify({}),
         signal: AbortSignal.timeout(15_000),
       })
       if (!response.ok) return
       const data = await response.json().catch(() => undefined)
-      const project = data !== null && typeof data === 'object' && typeof data.cloudaicompanionProject === 'string'
-        ? data.cloudaicompanionProject.trim()
-        : ''
+      const { project, notice } = codeAssistStatus(data)
+      if (notice === undefined) this.notices.delete('gemini')
+      else this.notices.set('gemini', notice)
       if (project === '') return
       const editor = this.ctx.get('configEditor')
       const entry = this.ctx.fiber?.entry
       if (editor === undefined || entry === undefined) return
       await editor.edit(entry, current => ({ ...current, geminiProjectId: project }))
+      this.notices.delete('gemini')
     } catch {
       // Discovery is best-effort; an empty project keeps the account default.
     }
@@ -625,6 +642,7 @@ export class OAuthManager {
         expired: token !== undefined && token.expiresAt <= Date.now(),
         hasRefreshToken: token?.refreshToken !== undefined,
         ...this.refreshErrors.has(provider) ? { refreshError: this.refreshErrors.get(provider) } : {},
+        ...this.notices.has(provider) ? { notice: this.notices.get(provider) } : {},
         secrets: {
           proxyPassword: typeof secrets[proxyPasswordKey(provider)] === 'string'
             || typeof secrets.proxyPassword === 'string',

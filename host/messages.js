@@ -3,6 +3,7 @@
  * failure mapping both adapters share.
  */
 import { LlmError } from '@deepseek-ai/dsh-llm'
+import { classifyHttpFailure } from './provider-error.js'
 
 /** Join the text blocks of one message content array. */
 export function textOf(content) {
@@ -28,14 +29,8 @@ export function httpError(label, response, body) {
   const status = response.status
   const retryAfterSeconds = Number(response.headers?.get?.('retry-after'))
   const detail = typeof body === 'string' && body.trim() !== '' ? `: ${body.slice(0, 600)}` : ''
-  let code
-  if (status === 401 || status === 403) code = 'AUTH'
-  else if (status === 402) code = 'QUOTA'
-  else if (status === 429) code = 'RATE_LIMIT'
-  else if (status === 408) code = 'TIMEOUT'
-  else if (status >= 500) code = 'SERVER'
-  else code = `HTTP_${status}`
-  return new LlmError(`${label} request failed (HTTP ${status})${detail}`, code, {
+  const { code, hint } = classifyHttpFailure(status, body)
+  return new LlmError(`${label} request failed (HTTP ${status})${detail}${hint === undefined ? '' : ` ${hint}`}`, code, {
     status,
     ...Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
       ? { providerRetryAfterMs: Math.round(retryAfterSeconds * 1000) }

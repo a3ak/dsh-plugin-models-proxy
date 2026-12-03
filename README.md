@@ -49,6 +49,27 @@ Gemini CLI, а **Google Cloud project id** определяется автома
 от Code Assist). Заменить клиент на свой (тип «Desktop app», redirect URI
 `http://localhost:8085/oauth2callback`) можно в разделе **Settings** карточки.
 
+## Ограничение Google Code Assist (Gemini)
+
+Бесплатный тариф **Gemini Code Assist for individuals** больше не принимает OAuth-клиент Gemini CLI:
+`loadCodeAssist` возвращает `ineligibleTiers` с `UNSUPPORTED_CLIENT`, а запрос к моделям — `403
+SUBSCRIPTION_REQUIRED` («You do not have a valid license of this product»). Это ограничение Google,
+а не токена, прокси или плагина.
+
+Раньше DSH показывал такой `403` как «Ключ API недействителен»: любой `401/403` отображается как
+`AUTH`. Теперь `SUBSCRIPTION_REQUIRED` классифицируется отдельно, и страница/ошибка объясняют
+причину и путь решения.
+
+Варианты:
+
+1. **Лицензированный проект.** Если у аккаунта есть Code Assist по подписке (Workspace/Enterprise),
+   укажите проект Google Cloud в поле **Google Cloud project id** — плагин передаст его в запрос.
+2. **Gemini API key.** Ключ Gemini API работает независимо от Code Assist; его можно подключить
+   нативным провайдером DSH (**Settings → Models**) или попросить добавить режим API key в этот
+   плагин, чтобы сохранить общий прокси и настройку моделей.
+3. **Antigravity.** Google предлагает миграцию на Antigravity; это отдельный продукт, не маршрут
+   DSH.
+
 ## Режимы «Чат» и «Работа» в ChatGPT
 
 В веб-интерфейсе ChatGPT Plus есть переключатель **Чат / Работа**: «Работа» — это агентские модели

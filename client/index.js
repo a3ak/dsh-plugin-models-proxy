@@ -541,6 +541,9 @@ window.__ModuleLoader__.load({
         auth?.refreshError
           ? h('p', { className: 'om-hint om-status-warn' }, `${t('autoRefreshFailed')}: ${auth.refreshError}`)
           : null,
+        auth?.notice
+          ? h('p', { className: 'om-hint om-status-warn' }, auth.notice)
+          : null,
         (entry.proxyMode === 'custom' || entry.proxyMode === 'global') && entry.proxyUrl.trim() === ''
           ? h('p', { className: 'om-hint om-status-warn' }, t('proxyUrlMissing'))
           : null,
