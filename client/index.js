@@ -515,8 +515,8 @@ window.__ModuleLoader__.load({
 
     /** One provider card: status, sign-in actions, outbound route, and settings. */
     function ProviderCard(props) {
-      const { provider, draft, entry, auth, t, busy, callbackUrl, proxyResult, disabled, error, copyState } = props
-      const title = provider === 'chatgpt' ? t('chatgptName') : t('geminiName')
+      const { provider, label, draft, entry, auth, t, busy, callbackUrl, proxyResult, disabled, error, copyState } = props
+      const title = label ?? provider
       const update = (field, value) => props.onChange(field, value)
       const signedIn = auth?.signedIn === true
       const expired = signedIn && auth.expired === true
@@ -1100,6 +1100,7 @@ window.__ModuleLoader__.load({
         return h(ProviderCard, {
           key: provider,
           provider,
+          label: providerInfo.label ?? provider,
           draft,
           entry,
           auth,
