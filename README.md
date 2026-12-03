@@ -60,13 +60,20 @@ SUBSCRIPTION_REQUIRED` («You do not have a valid license of this product»). Э
 `AUTH`. Теперь `SUBSCRIPTION_REQUIRED` классифицируется отдельно, и страница/ошибка объясняют
 причину и путь решения.
 
+Важно: подписка **Google AI Pro** на `gemini.google.com` — это доступ к веб-приложению, а не
+   OAuth-доступ к API. Для программы нужен либо лицензированный Code Assist, либо Gemini API key.
+   Pro-план даёт кредиты Gemini API в Google AI Studio (нужен собственный платёжный баланс), но не
+   заменяет ключ.
+
 Варианты:
 
-1. **Лицензированный проект.** Если у аккаунта есть Code Assist по подписке (Workspace/Enterprise),
+1. **Gemini API key (рекомендуется).** Создайте ключ в [Google AI Studio](https://aistudio.google.com)
+   и вставьте его в поле **Gemini API key** карточки Gemini. Пока ключ сохранён, плагин использует
+   Generative Language API (`generativelanguage.googleapis.com`), OAuth не требуется; общий прокси,
+   модели и уровни рассуждения продолжают действовать. Ключ хранится в credentials и не
+   возвращается в браузер. Удалите поле, чтобы вернуться на OAuth.
+2. **Лицензированный проект.** Если у аккаунта есть Code Assist по подписке (Workspace/Enterprise),
    укажите проект Google Cloud в поле **Google Cloud project id** — плагин передаст его в запрос.
-2. **Gemini API key.** Ключ Gemini API работает независимо от Code Assist; его можно подключить
-   нативным провайдером DSH (**Settings → Models**) или попросить добавить режим API key в этот
-   плагин, чтобы сохранить общий прокси и настройку моделей.
 3. **Antigravity.** Google предлагает миграцию на Antigravity; это отдельный продукт, не маршрут
    DSH.
 
@@ -94,6 +101,7 @@ OpenAI, а не плагина:
 | Redirect URI | Показан только для чтения; этот адрес должен быть разрешён в OAuth-клиенте. |
 | API base URL | Адрес бэкенда провайдера (по умолчанию Codex Responses / Code Assist). |
 | Models | Идентификаторы моделей через запятую или с новой строки. По умолчанию для ChatGPT подставлен актуальный каталог Codex (`gpt-6.1-sol`, `gpt-6-sol`, `gpt-5.6-sol`, `gpt-5.6-luna`); доступность конкретных моделей зависит от аккаунта. |
+| Gemini API key | Необязательный ключ из Google AI Studio; при наличии заменяет OAuth и использует Generative Language API. |
 | Google Cloud project id | Определяется автоматически после входа; можно переопределить. |
 | Общий HTTP-прокси | URL и логин, которые используют все провайдеры с маршрутом «Общий прокси»; пароль — отдельный секрет. |
 | Outbound route | `global` (общий прокси из настроек плагина), `environment`, `direct` или `custom` — отдельно для ChatGPT и Gemini. |

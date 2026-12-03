@@ -6,6 +6,7 @@
  */
 import { LlmAdapter, attributionHeaders } from '@deepseek-ai/dsh-llm'
 import { providerSettings, proxySettingsFor } from '../config.js'
+import { geminiRequestTarget } from '../gemini-transport.js'
 import { abortedOr, httpError } from '../messages.js'
 import { modelsFor, resolvedModelInfo } from '../models.js'
 import { readSecrets } from '../secrets.js'
@@ -62,8 +63,12 @@ export class GeminiAdapter extends LlmAdapter {
     const settings = providerSettings(this.auth.values(), ROUTE)
     const secrets = await readSecrets(this.auth.ctx)
     const proxy = proxySettingsFor(ROUTE, settings, secrets)
-    const token = await this.auth.getValidToken(ROUTE)
-    const { endpoint, payload } = buildGeminiRequest(options, settings)
+    const apiKey = typeof secrets.geminiApiKey === 'string' && secrets.geminiApiKey !== ''
+      ? secrets.geminiApiKey
+      : ''
+    const target = geminiRequestTarget(settings.apiBaseUrl, apiKey !== '')
+    const token = target.auth === 'apiKey' ? undefined : await this.auth.getValidToken(ROUTE)
+    const { endpoint, payload } = buildGeminiRequest(options, { ...settings, apiBaseUrl: target.baseUrl })
 
     let response
     try {
@@ -73,7 +78,7 @@ export class GeminiAdapter extends LlmAdapter {
           ...attributionHeaders(),
           'content-type': 'application/json',
           accept: 'text/event-stream',
-          authorization: `Bearer ${token.accessToken}`,
+          ...target.auth === 'apiKey' ? { 'x-goog-api-key': apiKey } : { authorization: `Bearer ${token.accessToken}` },
         },
         body: JSON.stringify(payload),
         signal: options.signal,

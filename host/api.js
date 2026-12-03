@@ -247,7 +247,7 @@ async function saveSettings(ctx, config, payload) {
   const secretsInput = payload !== null && typeof payload === 'object' && payload.secrets !== null
     && typeof payload.secrets === 'object' ? payload.secrets : {}
   const secretPatch = {}
-  for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret']) {
+  for (const name of ['globalProxyPassword', 'chatgptProxyPassword', 'geminiProxyPassword', 'geminiClientSecret', 'geminiApiKey']) {
     if (!Object.hasOwn(secretsInput, name)) continue
     const value = secretsInput[name]
     if (value === null) {
