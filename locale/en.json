@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "OAuth models",
-    "description": "Use a ChatGPT Plus account as a native DSH model provider. Open this bundle's page in Plugins to sign in and to choose the outbound proxy; the configured models then appear in the DSH model selector. Tokens and secrets are stored as DSH credential records, never in configuration. Turning the bundle off withdraws the provider route and its models.",
+    "title": "Models proxy",
+    "description": "Configure one fail-closed HTTP proxy for compatible outbound traffic across DSH, and optionally route only the ChatGPT OAuth provider through a dedicated proxy. ChatGPT Plus models appear natively in DSH; tokens and proxy passwords stay in credential records.",
     "detail": "docs/DETAIL.md"
   }
 }

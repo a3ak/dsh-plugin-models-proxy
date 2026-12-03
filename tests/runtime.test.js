@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { jsonSafeRecord } from '../host/record.js'
 import { proxySettingsFor } from '../host/proxy-choice.js'
+import {
+  globalProxyEnvironment,
+  globalProxySettings,
+  proxyUrlWithCredentials,
+  UNAVAILABLE_PROXY_URL,
+} from '../host/global-proxy-policy.js'
 import { needsRefresh, REFRESH_AHEAD_MS } from '../host/refresh-policy.js'
 
 test('token records never carry values JSON cannot represent', () => {
@@ -58,6 +64,33 @@ test('each route reads its own password; the shared route reads the shared one',
   assert.equal(direct.mode, 'direct')
   const environment = proxySettingsFor('chatgpt', { proxyMode: 'environment' }, secrets)
   assert.equal(environment.mode, 'environment')
+})
+
+test('enabled global policy routes both schemes and embeds encoded credentials', () => {
+  const env = globalProxyEnvironment({
+    enabled: true,
+    url: 'http://proxy.example:8080',
+    username: 'name@example.com',
+  }, 'p@ss word')
+  const expected = proxyUrlWithCredentials('http://proxy.example:8080', 'name@example.com', 'p@ss word')
+  assert.equal(env.get('HTTP_PROXY').value, expected)
+  assert.equal(env.get('HTTPS_PROXY').value, expected)
+  assert.equal(env.get('ALL_PROXY').value, expected)
+  assert.equal(env.get('NO_PROXY'), undefined)
+})
+
+test('invalid selected global proxy resolves to an unreachable fail-closed route', () => {
+  const env = globalProxyEnvironment({ enabled: true, url: '', username: '' }, '')
+  assert.equal(env.get('HTTP_PROXY').value, UNAVAILABLE_PROXY_URL)
+  assert.equal(env.get('HTTPS_PROXY').value, UNAVAILABLE_PROXY_URL)
+})
+
+test('global switch defaults off independently of saved provider proxy fields', () => {
+  assert.deepEqual(globalProxySettings({ globalProxyUrl: 'http://proxy:8080', globalProxyUsername: 'u' }), {
+    enabled: false,
+    url: 'http://proxy:8080',
+    username: 'u',
+  })
 })
 
 test('tokens are renewed ahead of expiry, and an unknown expiry counts as due', () => {

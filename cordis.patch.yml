@@ -1,3 +1,5 @@
 - insert:
+    # Keep the row id stable so an upgrade edits the existing instance and
+    # does not duplicate its volatile configuration.
     - id: oauth-models
-      name: 'dsh-plugin-oauth-models'
+      name: 'dsh-plugin-models-proxy'

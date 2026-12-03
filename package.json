@@ -1,7 +1,7 @@
 {
-  "name": "dsh-plugin-oauth-models",
+  "name": "dsh-plugin-models-proxy",
   "version": "3.0.0",
-  "description": "ChatGPT subscription models as native DSH providers, with OAuth sign-in and proxy settings on the bundle's own page",
+  "description": "UI-configurable process-wide DSH HTTP proxy plus a dedicated ChatGPT OAuth model route",
   "type": "module",
   "main": "./index.js",
   "scripts": {

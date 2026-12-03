@@ -1,5 +1,5 @@
 /**
- * OAuth models settings page.
+ * Models proxy settings page.
  *
  * Registered into the Plugins page's `plugins.bundle.config` seat, keyed by this
  * bundle's package name, so proxy settings and sign-in buttons live on the
@@ -7,10 +7,10 @@
  *
  * This file is the lazy-CJS bundle the harness client module system serves: it
  * registers a factory, imports React from the shared module table, and talks to
- * the Host half through the same-origin API under `/api/oauth-models`.
+ * the Host half through the same-origin API under `/api/models-proxy`.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-oauth-models',
+  id: 'dsh-plugin-models-proxy',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -31,8 +31,9 @@ window.__ModuleLoader__.load({
       show: 'Show',
       hide: 'Hide',
       signInHint: 'Open the sign-in page in a browser that can reach it (for example a browser with your proxy), then paste the final callback URL below. The Host exchanges the code through the configured proxy.',
-      globalProxyTitle: 'Shared HTTP proxy',
-      globalProxyHint: 'Providers whose outbound route is "Shared proxy" use this address and username. The password is stored as a credential record.',
+      globalProxyTitle: 'Global DSH HTTP proxy',
+      globalProxyHint: 'When enabled, this proxy routes compatible outbound HTTP traffic for the entire DSH process. Loopback stays direct. A missing or broken selected proxy fails requests and never falls back to direct access.',
+      globalProxyEnabled: 'Proxy all compatible DSH HTTP traffic',
       proxyGlobal: 'Shared proxy (plugin settings)',
       proxyGlobalStoredHint: 'The shared proxy password is set in the "Shared HTTP proxy" section.',
       clientIdMissingHint: 'Set the OAuth client ID in Settings to start sign-in.',
@@ -63,7 +64,7 @@ window.__ModuleLoader__.load({
       modelsHint: 'Comma or newline separated model ids advertised in the DSH model selector.',
       advertised: 'Advertised in DSH',
       proxyMode: 'Outbound route',
-      proxyEnvironment: 'DSH environment proxy',
+      proxyEnvironment: 'Current global DSH route',
       proxyDirect: 'Direct connection',
       proxyCustom: 'Custom HTTP proxy',
       proxyUrl: 'Proxy URL',
@@ -107,8 +108,9 @@ window.__ModuleLoader__.load({
       show: 'Показать',
       hide: 'Скрыть',
       signInHint: 'Откройте страницу входа в браузере, у которого есть к ней доступ (например, в браузере с вашим прокси), затем вставьте итоговый callback URL ниже. Обмен кода на токен Host выполняет сам через настроенный прокси.',
-      globalProxyTitle: 'Общий HTTP-прокси',
-      globalProxyHint: 'Провайдеры с маршрутом «Общий прокси» используют этот адрес и логин. Пароль хранится в записи учётных данных.',
+      globalProxyTitle: 'Глобальный HTTP-прокси DSH',
+      globalProxyHint: 'Когда включён, проксирует совместимый исходящий HTTP-трафик всего процесса DSH. Loopback остаётся прямым. Пустой или сломанный выбранный прокси ломает запросы без отката на прямое соединение.',
+      globalProxyEnabled: 'Проксировать весь совместимый HTTP-трафик DSH',
       proxyGlobal: 'Общий прокси (из настроек плагина)',
       proxyGlobalStoredHint: 'Пароль общего прокси задаётся в разделе «Общий HTTP-прокси».',
       clientIdMissingHint: 'Укажите OAuth client ID в настройках, чтобы начать вход.',
@@ -140,7 +142,7 @@ window.__ModuleLoader__.load({
       advertised: 'Объявлено в DSH',
       projectId: 'Идентификатор проекта Google Cloud',
       proxyMode: 'Исходящий маршрут',
-      proxyEnvironment: 'Прокси из окружения DSH',
+      proxyEnvironment: 'Текущий глобальный маршрут DSH',
       proxyDirect: 'Прямое подключение',
       proxyCustom: 'Свой HTTP-прокси',
       proxyUrl: 'URL прокси',
@@ -249,7 +251,7 @@ window.__ModuleLoader__.load({
 
     /** Join the API path onto the page's own origin. */
     function apiUrl(path) {
-      return new URL('api/oauth-models/' + path, document.baseURI).toString()
+      return new URL('api/models-proxy/' + path, document.baseURI).toString()
     }
 
     /** One JSON call to the Host half. */
@@ -301,6 +303,7 @@ window.__ModuleLoader__.load({
       return {
         providers,
         global: {
+          enabled: data?.global?.enabled === true,
           proxyUrl: data?.global?.proxyUrl ?? '',
           proxyUsername: data?.global?.proxyUsername ?? '',
         },
@@ -348,6 +351,7 @@ window.__ModuleLoader__.load({
         else if (draft.secrets[name] !== '') secrets[name] = draft.secrets[name]
       }
       const global = {}
+      if (draft.global.enabled !== (data?.global?.enabled === true)) global.enabled = draft.global.enabled
       if (draft.global.proxyUrl !== (data?.global?.proxyUrl ?? '')) global.proxyUrl = draft.global.proxyUrl
       if (draft.global.proxyUsername !== (data?.global?.proxyUsername ?? '')) global.proxyUsername = draft.global.proxyUsername
       return {
@@ -1076,6 +1080,14 @@ window.__ModuleLoader__.load({
           h('div', { className: 'om-card-head' },
             h('h3', { className: 'om-card-title' }, t('globalProxyTitle'))),
           h('p', { className: 'om-hint' }, t('globalProxyHint')),
+          h('label', { className: 'om-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.global.enabled,
+              disabled,
+              onChange: event => updateGlobal('enabled', event.target.checked),
+            }),
+            t('globalProxyEnabled')),
           h('div', { className: 'om-grid' },
             h(TextField, {
               label: t('proxyUrl'),
@@ -1140,18 +1152,18 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       const locale = ctx.get?.('locale')
       if (locale !== undefined && typeof locale.register === 'function') {
-        ctx.effect(() => locale.register(NS, { en, ru }), 'oauth-models: page copy')
+        ctx.effect(() => locale.register(NS, { en, ru }), 'models-proxy: page copy')
       }
       ctx.effect(() => {
         const style = document.createElement('style')
-        style.setAttribute('data-oauth-models', '')
+        style.setAttribute('data-models-proxy', '')
         style.textContent = CSS
         document.head.appendChild(style)
         return () => style.remove()
-      }, 'oauth-models: page styles')
+      }, 'models-proxy: page styles')
       ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
         name: 'plugins.bundle.config',
-        key: 'dsh-plugin-oauth-models',
+        key: 'dsh-plugin-models-proxy',
         locale: NS,
       }, (props) => props.view === 'page' ? h(OAuthModelsPage, props) : null))
     }

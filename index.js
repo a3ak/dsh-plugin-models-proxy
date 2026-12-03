@@ -1,5 +1,5 @@
 /**
- * OAuth models: a ChatGPT subscription account registered as a native DSH model
+ * Models proxy: a ChatGPT subscription account registered as a native DSH model
  * provider.
  *
  * The Host half registers one `llm` adapter per provider route, declares both
@@ -18,8 +18,9 @@ import { registerApiRoutes } from './host/api.js'
 import { ChatGptAdapter } from './host/adapters/chatgpt.js'
 import { OAuthManager } from './host/oauth.js'
 import { Transport } from './host/transport.js'
+import { GlobalProxyManager } from './host/global-proxy.js'
 
-export const name = 'oauth-models'
+export const name = 'models-proxy'
 export const inject = ['llm']
 export { Config }
 
@@ -34,6 +35,11 @@ export function apply(ctx, config) {
   const adapters = {
     chatgpt: new ChatGptAdapter({ config, auth, transport }),
   }
+  const globalProxy = new GlobalProxyManager({
+    ctx,
+    values: () => snapshot(config),
+    report: message => ctx.logger?.warn?.(`models-proxy: ${message}`),
+  })
   /** Live adapter registrations, one per enabled provider route. */
   const registrations = new Map()
 
@@ -56,7 +62,7 @@ export function apply(ctx, config) {
       try {
         handle()
       } catch (error) {
-        warn(`oauth-models: could not withdraw the ${provider} provider route`, error)
+        warn(`models-proxy: could not withdraw the ${provider} provider route`, error)
       }
     }
   }
@@ -89,23 +95,26 @@ export function apply(ctx, config) {
 
   // The settings page talks to the Host through this same-origin API.
   ctx.inject(['webServer'], (child) => {
-    child.effect(() => registerApiRoutes(ctx, child.webServer, { auth, config }), 'oauth-models: settings API')
+    child.effect(() => registerApiRoutes(ctx, child.webServer, { auth, config, globalProxy }), 'models-proxy: settings API')
   })
 
   ctx.effect(() => () => {
     auth.dispose()
     void transport.dispose()
-  }, 'oauth-models: sign-in and transport lifetime')
+    void globalProxy.dispose()
+  }, 'models-proxy: sign-in, transport, and global proxy lifetime')
 
   ctx.on('loader/volatile-update', () => {
     try {
       sync()
+      void globalProxy.sync().catch(error => warn('models-proxy: could not apply the global proxy policy', error))
     } catch (error) {
-      warn('oauth-models: could not apply the changed configuration', error)
+      warn('models-proxy: could not apply the changed configuration', error)
     }
   })
 
   sync()
+  void globalProxy.sync().catch(error => warn('models-proxy: could not install the global proxy policy', error))
   void auth.migrateLegacyProxyPassword()
   void auth.cleanupRemovedChatRoute()
 }

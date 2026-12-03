@@ -101,7 +101,7 @@ function escapeHtml(text) {
 function callbackPage(ok, message) {
   const color = ok ? '#2c9a5b' : '#c0392b'
   return '<!doctype html><html><head><meta charset="utf-8">'
-    + '<title>OAuth models</title></head>'
+    + '<title>Models proxy</title></head>'
     + '<body style="font-family:system-ui,sans-serif;padding:40px;background:#14161b;color:#e6e8ef">'
     + `<h2 style="color:${color}">${ok ? 'Signed in' : 'Sign-in failed'}</h2>`
     + `<p>${escapeHtml(message)}</p><p style="color:#9aa0ab">You can close this tab and return to DSH.</p>`
@@ -492,7 +492,7 @@ export class OAuthManager {
     const token = await readToken(this.ctx, provider)
     if (token === undefined) {
       throw new LlmError(
-        `Sign in to ${PROVIDER_LABELS[provider]} on the OAuth models plugin page to use this provider.`,
+        `Sign in to ${PROVIDER_LABELS[provider]} on the Models proxy plugin page to use this provider.`,
         'AUTH',
       )
     }

@@ -79,6 +79,7 @@ export function configKey(provider, field) {
 
 /** The plugin schema, one volatile field per configurable setting. */
 export const Config = Schema.object({
+  globalProxyEnabled: Schema.boolean().default(false).volatile(),
   globalProxyUrl: Schema.string().default('').volatile(),
   globalProxyUsername: Schema.string().default('').volatile(),
   chatgptEnabled: Schema.boolean().default(true).volatile(),

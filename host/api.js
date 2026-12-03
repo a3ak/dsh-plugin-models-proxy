@@ -19,7 +19,8 @@ import {
 import { readSecrets, writeSecrets } from './secrets.js'
 
 /** Prefix of this plugin's API on the harness web server. */
-export const API_PREFIX = '/api/oauth-models'
+export const API_PREFIX = '/api/models-proxy'
+export const LEGACY_API_PREFIX = '/api/oauth-models'
 
 /** Largest request body the settings API accepts. */
 const MAX_BODY_BYTES = 256 * 1024
@@ -108,6 +109,7 @@ function publicState(deps) {
     }
   }
   const global = {
+    enabled: values.globalProxyEnabled === true,
     proxyUrl: typeof values.globalProxyUrl === 'string' ? values.globalProxyUrl : '',
     proxyUsername: typeof values.globalProxyUsername === 'string' ? values.globalProxyUsername : '',
   }
@@ -257,6 +259,7 @@ async function saveSettings(ctx, config, payload) {
   const globalInput = payload !== null && typeof payload === 'object'
     && payload.global !== null && typeof payload.global === 'object' ? payload.global : undefined
   if (globalInput !== undefined) {
+    if (typeof globalInput.enabled === 'boolean') patch.globalProxyEnabled = globalInput.enabled
     const proxyUrl = stringField(globalInput.proxyUrl, 'global.proxyUrl', LIMITS.proxyUrl)
     if (proxyUrl !== undefined) {
       if (proxyUrl !== '' && !/^https?:\/\//i.test(proxyUrl)) {
@@ -266,6 +269,11 @@ async function saveSettings(ctx, config, payload) {
     }
     const proxyUsername = stringField(globalInput.proxyUsername, 'global.proxyUsername', LIMITS.proxyUsername)
     if (proxyUsername !== undefined) patch.globalProxyUsername = proxyUsername
+    const effectiveEnabled = globalInput.enabled ?? current.globalProxyEnabled
+    const effectiveUrl = proxyUrl ?? current.globalProxyUrl
+    if (effectiveEnabled === true && String(effectiveUrl ?? '').trim() === '') {
+      throw new Error('global.proxyUrl is required while the global DSH proxy is enabled.')
+    }
   }
 
   // Secrets are written first: a credentials failure then leaves the rest of
@@ -282,9 +290,9 @@ async function saveSettings(ctx, config, payload) {
 }
 
 /** Route one request. */
-async function handle(ctx, deps, req, res) {
+async function handle(ctx, deps, req, res, prefix = API_PREFIX) {
   const url = new URL(req.url ?? '/', 'http://localhost')
-  const route = url.pathname.slice(API_PREFIX.length) || '/'
+  const route = url.pathname.slice(prefix.length) || '/'
   if (!originAllowed(req)) {
     sendError(res, 403, 'Cross-origin request refused.')
     return
@@ -313,6 +321,7 @@ async function handle(ctx, deps, req, res) {
   try {
     if (route === '/settings') {
       await saveSettings(ctx, deps.config, payload)
+      await deps.globalProxy?.sync()
       sendJson(res, 200, await stateOf(deps))
       return
     }
@@ -357,7 +366,7 @@ async function handle(ctx, deps, req, res) {
       sendJson(res, 200, await deps.auth.testGlobalProxy(proxy))
       return
     }
-    sendError(res, 404, `Unknown OAuth models API route: ${route}`)
+    sendError(res, 404, `Unknown models proxy API route: ${route}`)
   } catch (error) {
     sendError(res, 400, error instanceof Error ? error.message : String(error), error?.code)
   }
@@ -381,11 +390,11 @@ function providerOf(payload) {
  */
 export function registerApiRoutes(ctx, webServer, deps) {
   const fullDeps = { ...deps, webServer, ctx }
-  return webServer.register({
+  const register = prefix => webServer.register({
     kind: 'prefix',
-    path: API_PREFIX,
+    path: prefix,
     handler: (req, res) => {
-      handle(ctx, fullDeps, req, res).catch((error) => {
+      handle(ctx, fullDeps, req, res, prefix).catch((error) => {
         // An unexpected failure must settle the response instead of hanging the page.
         if (res.headersSent) {
           try {
@@ -403,4 +412,10 @@ export function registerApiRoutes(ctx, webServer, deps) {
       })
     },
   })
+  const disposeCurrent = register(API_PREFIX)
+  const disposeLegacy = register(LEGACY_API_PREFIX)
+  return () => {
+    disposeLegacy()
+    disposeCurrent()
+  }
 }
