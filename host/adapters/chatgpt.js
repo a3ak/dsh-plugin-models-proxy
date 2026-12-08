@@ -7,7 +7,8 @@
  * request resends the complete conversation as `input` items instead of
  * replaying native response identities.
  */
-import { LlmAdapter, attributionHeaders } from '@deepseek-ai/dsh-llm'
+import { LlmAdapter, attributionHeaders, requestImageHandleText, offloadedImageText } from '@deepseek-ai/dsh-llm'
+import { prepareChatGptImages } from './chatgpt-images.js'
 import { providerSettings, proxySettingsFor } from '../config.js'
 import { abortedOr, httpError } from '../messages.js'
 import { modelsFor, resolvedModelInfo } from '../models.js'
@@ -62,6 +63,12 @@ export class ChatGptAdapter extends LlmAdapter {
    * @returns {AsyncIterable<import('@deepseek-ai/dsh-llm').StreamChunk>} provider chunks.
    */
   async * stream(options) {
+    const prepared = await prepareChatGptImages(options, {
+      attachments: this.auth.ctx.get('attachments'),
+      imageHandle: requestImageHandleText,
+      offloadedImage: offloadedImageText,
+    })
+    const body = buildChatGptBody(prepared)
     const settings = providerSettings(this.auth.values(), ROUTE)
     const secrets = await readSecrets(this.auth.ctx)
     const proxy = proxySettingsFor(ROUTE, settings, secrets)
@@ -78,7 +85,7 @@ export class ChatGptAdapter extends LlmAdapter {
           authorization: `Bearer ${token.accessToken}`,
           ...token.accountId === undefined ? {} : { 'chatgpt-account-id': token.accountId },
         },
-        body: JSON.stringify(buildChatGptBody(options)),
+        body: JSON.stringify(body),
         signal: options.signal,
       })
     } catch (error) {

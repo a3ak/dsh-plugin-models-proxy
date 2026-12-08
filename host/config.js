@@ -63,15 +63,15 @@ export const PROVIDER_DEFAULTS = {
  */
 export const MODEL_CATALOG = {
   chatgpt: {
-    'gpt-6.1-sol': { name: 'GPT-6.1 Sol', contextWindow: 500_000, maxTokens: 128_000 },
-    'gpt-6-astra': { name: 'GPT-6 Astra', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-6-luna': { name: 'GPT-6 Luna', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-6-sol': { name: 'GPT-6 Sol', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-5.6-luna': { name: 'GPT-5.6 Luna', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-5.6-sol': { name: 'GPT-5.6 Sol', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-5.6-terra': { name: 'GPT-5.6 Terra', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-5.5': { name: 'GPT-5.5', contextWindow: 272_000, maxTokens: 128_000 },
-    'gpt-5.3-codex-spark': { name: 'GPT-5.3 Codex Spark', contextWindow: 128_000, maxTokens: 128_000 },
+    'gpt-6.1-sol': { name: 'GPT-6.1 Sol', contextWindow: 500_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-6-astra': { name: 'GPT-6 Astra', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-6-luna': { name: 'GPT-6 Luna', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-6-sol': { name: 'GPT-6 Sol', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-5.6-luna': { name: 'GPT-5.6 Luna', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-5.6-sol': { name: 'GPT-5.6 Sol', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-5.6-terra': { name: 'GPT-5.6 Terra', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-5.5': { name: 'GPT-5.5', contextWindow: 272_000, maxTokens: 128_000, inputModalities: ['text', 'image'] },
+    'gpt-5.3-codex-spark': { name: 'GPT-5.3 Codex Spark', contextWindow: 128_000, maxTokens: 128_000, inputModalities: ['text'] },
   },
 }
 

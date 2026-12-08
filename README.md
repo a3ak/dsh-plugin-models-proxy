@@ -157,7 +157,7 @@ git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
 - Поддерживается только ChatGPT. Другие сервисы входа по подписке не добавлены.
 - Доступны модели Codex, а не обычный веб-чат ChatGPT.
 - Доступность моделей и ограничения использования зависят от аккаунта.
-- Изображения преобразуются DSH в текстовое описание.
+- Vision-модели каталога принимают изображения пользователя и скриншоты из результатов инструментов. Плагин передаёт байты вложений в Codex, а не заменяет их описанием. Для id вне каталога возможности не объявляются, поэтому DSH не блокирует изображения; GPT-5.3 Codex Spark остаётся текстовой моделью.
 - Некоторые сторонние библиотеки создают собственные сетевые подключения и поэтому могут не использовать общий прокси DSH.
 - Отдельные рабочие процессы Node.js могут иметь собственные сетевые настройки.
 
@@ -303,7 +303,7 @@ Availability depends on the account and subscription. You can change the model l
 - Only ChatGPT is supported. Other subscription sign-in providers are not included.
 - The plugin provides Codex models, not the regular ChatGPT web interface.
 - Model availability and usage limits depend on the account.
-- DSH converts images into text descriptions for this provider.
+- Catalog vision models accept user images and screenshots from tool results. The plugin sends attachment bytes to Codex, not a text description. Ids outside the catalog leave their capabilities undeclared, so DSH does not block images; GPT-5.3 Codex Spark stays text-only.
 - Some third-party libraries create their own network connections and may not use the shared DSH proxy.
 - Separate Node.js worker processes may have their own network settings.
 

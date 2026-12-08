@@ -17,7 +17,9 @@ export function modelInfo(provider, id) {
     id,
     name: meta?.name ?? id,
     ...meta?.description === undefined ? {} : { description: meta.description },
-    inputModalities: ['text'],
+    // Omitted means "unknown", which DSH lets through untouched. Only a
+    // catalog entry that truly knows its modalities may narrow the route.
+    ...meta?.inputModalities === undefined ? {} : { inputModalities: [...meta.inputModalities] },
   }
 }
 

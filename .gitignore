@@ -4,8 +4,7 @@ dist/
 coverage/
 *.tsbuildinfo
 
-# Local project instructions and private DSH state
-AGENTS.md
+# Private DSH state (project instructions in AGENTS.md are versioned)
 .env
 .env.*
 !.env.example

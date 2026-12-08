@@ -4,6 +4,7 @@
  * the transport and the adapter class own only I/O and error mapping.
  */
 import { createHash } from 'node:crypto'
+import { inputContent } from './chatgpt-images.js'
 
 /**
  * The backend caps `call_id` at 64 characters, while a harness tool-call id may
@@ -59,7 +60,9 @@ export function inputItems(messages) {
       items.push({
         type: 'function_call_output',
         call_id: providerCallId(message.toolCallId ?? message.source?.callId ?? `call_${items.length}`),
-        output: textOf(message.content),
+        output: Array.isArray(message.content) && message.content.some(block => block.type === 'image')
+          ? inputContent(message.content)
+          : textOf(message.content),
       })
       continue
     }
@@ -78,7 +81,7 @@ export function inputItems(messages) {
       }
       continue
     }
-    items.push({ type: 'message', role: 'user', content: [{ type: 'input_text', text: textOf(message.content) }] })
+    items.push({ type: 'message', role: 'user', content: inputContent(message.content) })
   }
   return items
 }
