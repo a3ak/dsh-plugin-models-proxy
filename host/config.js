@@ -6,12 +6,7 @@
  * without remounting the plugin.
  */
 import Schema from '@deepseek-ai/schemastery'
-import {
-  AUTO_RESUME_DEFAULT_PROMPT,
-  AUTO_RESUME_DELAY_DEFAULT_SECONDS,
-  AUTO_RESUME_DELAY_MAX_SECONDS,
-  AUTO_RESUME_DELAY_MIN_SECONDS,
-} from './usage-limits.js'
+import { AUTO_RESUME_DEFAULT_PROMPT } from './usage-limits.js'
 import {
   GLOBAL_PROXY_PASSWORD_KEY,
   PROXY_MODES,
@@ -108,11 +103,6 @@ export const Config = Schema.object({
   chatgptCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.callbackPath).volatile(),
   chatgptScopes: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.scopes).volatile(),
   autoResumeEnabled: Schema.boolean().default(false).volatile(),
-  autoResumeDelaySeconds: Schema.number().step(1)
-    .min(AUTO_RESUME_DELAY_MIN_SECONDS)
-    .max(AUTO_RESUME_DELAY_MAX_SECONDS)
-    .default(AUTO_RESUME_DELAY_DEFAULT_SECONDS)
-    .volatile(),
   autoResumePrompt: Schema.string().default(AUTO_RESUME_DEFAULT_PROMPT).volatile(),
 
 })

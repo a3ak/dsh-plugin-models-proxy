@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AutoResume } from '../host/auto-resume.js'
 import {
-  clampDelaySeconds,
+  randomDelaySeconds,
   clampPrompt,
   parseUsageLimit,
   resumeAt,
@@ -70,12 +70,15 @@ test('limit parsing accepts reset alternatives and refuses unrelated bodies', ()
   assert.equal(parseUsageLimit(undefined), undefined)
 })
 
-test('delay and prompt are clamped to the supported range', () => {
-  assert.equal(clampDelaySeconds(1), 5)
-  assert.equal(clampDelaySeconds(99), 15)
-  assert.equal(clampDelaySeconds(10.4), 10)
-  assert.equal(clampDelaySeconds('7'), 7)
-  assert.equal(clampDelaySeconds('nonsense'), 10)
+test('the delay is random within five and fifteen seconds', () => {
+  assert.equal(randomDelaySeconds(() => 0), 5)
+  assert.equal(randomDelaySeconds(() => 0.999999), 15)
+  assert.equal(randomDelaySeconds(() => 1), 15)
+  assert.equal(randomDelaySeconds(() => -1), 5)
+  assert.equal(randomDelaySeconds(() => 0.5), 10)
+  const samples = new Set(Array.from({ length: 200 }, () => randomDelaySeconds()))
+  for (const value of samples) assert.ok(Number.isInteger(value) && value >= 5 && value <= 15)
+  assert.ok(samples.size > 1)
   assert.equal(clampPrompt('   '), 'продолжи')
   assert.equal(clampPrompt('  дальше  '), 'дальше')
   assert.equal(clampPrompt('x'.repeat(900)).length, 500)
@@ -116,17 +119,20 @@ test('a limit is remembered even while automation is off', () => {
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(state)))
 })
 
-test('enabled automation arms one timer at reset plus the delay for that session', () => {
+test('enabled automation arms one timer at reset plus a random delay for that session', () => {
   const timers = fakeTimers()
   const auto = new AutoResume({
     ctx: { get: () => undefined },
-    values: () => ({ autoResumeEnabled: true, autoResumeDelaySeconds: 8, autoResumePrompt: 'продолжи' }),
+    values: () => ({ autoResumeEnabled: true, autoResumePrompt: 'продолжи' }),
+    random: () => 0.3,
     now: timers.now,
     setTimer: timers.setTimer,
     clearTimer: timers.clearTimer,
   })
   const first = auto.ingest('session-1', LIMIT_BODY)
+  // 0.3 within 5..15 samples an eight-second delay.
   assert.equal(first.scheduledAt, 1796767749 * 1000 + 8000)
+  assert.equal(auto.state().settings.delaySeconds, undefined)
   assert.equal(timers.jobs.size, 1)
   // A retry of the same failing request must not accumulate timers.
   auto.ingest('session-1', LIMIT_BODY)
@@ -137,6 +143,7 @@ test('enabled automation arms one timer at reset plus the delay for that session
   const state = auto.state()
   assert.equal(state.pending.length, 2)
   assert.equal(state.pending[0].prompt, 'продолжи')
+  assert.ok(state.pending[0].delaySeconds >= 5 && state.pending[0].delaySeconds <= 15)
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(state)))
 })
 
@@ -150,7 +157,8 @@ test('the timer submits the instruction into the same session', async () => {
         return { accepted: true }
       },
     } : undefined },
-    values: () => ({ autoResumeEnabled: true, autoResumeDelaySeconds: 5 }),
+    values: () => ({ autoResumeEnabled: true }),
+    random: () => 0,
     now: timers.now,
     setTimer: timers.setTimer,
     clearTimer: timers.clearTimer,

@@ -4,10 +4,9 @@
  * error. Pure functions, so the adapter and the page share one interpretation.
  */
 
-/** Delay added after the reset instant before an automatic continuation. */
+/** Random delay added after the reset instant before an automatic continuation. */
 export const AUTO_RESUME_DELAY_MIN_SECONDS = 5
 export const AUTO_RESUME_DELAY_MAX_SECONDS = 15
-export const AUTO_RESUME_DELAY_DEFAULT_SECONDS = 10
 
 /** Instruction sent when an automatic continuation fires. */
 export const AUTO_RESUME_DEFAULT_PROMPT = 'продолжи'
@@ -20,11 +19,16 @@ function finite(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-/** Clamp a configured delay into the supported range. */
-export function clampDelaySeconds(value) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return AUTO_RESUME_DELAY_DEFAULT_SECONDS
-  return Math.min(AUTO_RESUME_DELAY_MAX_SECONDS, Math.max(AUTO_RESUME_DELAY_MIN_SECONDS, Math.round(number)))
+/**
+ * Pick the delay the user does not choose: a whole number of seconds in the
+ * supported range, drawn per continuation.
+ * @param {() => number} random - sample in the inclusive zero-to-one range.
+ * @returns {number} 5 through 15 seconds.
+ */
+export function randomDelaySeconds(random = Math.random) {
+  const span = AUTO_RESUME_DELAY_MAX_SECONDS - AUTO_RESUME_DELAY_MIN_SECONDS + 1
+  const sample = Math.min(0.999999, Math.max(0, Number(random()) || 0))
+  return AUTO_RESUME_DELAY_MIN_SECONDS + Math.floor(sample * span)
 }
 
 /** Trim a configured continuation prompt, falling back to the default. */
@@ -83,7 +87,7 @@ export function parseUsageLimit(body) {
  * @returns {number} epoch milliseconds.
  */
 export function resumeAt(limit, delaySeconds, now) {
-  const delay = clampDelaySeconds(delaySeconds)
+  const delay = Number.isFinite(delaySeconds) ? Math.max(0, Math.round(delaySeconds)) : 0
   const reset = Number.isFinite(limit?.resetsAt) ? limit.resetsAt : now
   const scheduled = reset + delay * 1000
   // A reset already in the past still waits the delay, never fires instantly.

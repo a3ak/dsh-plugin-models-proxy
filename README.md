@@ -138,11 +138,11 @@ git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
 
 ### Лимиты ChatGPT и авто-продолжение
 
-На странице плагина есть карточка **Лимиты ChatGPT**. Она показывает план, длину окна, время сброса и обратный отсчёт — данные берутся из фактического ответа ChatGPT, когда лимит подписки исчерпан. Заранее узнать остаток квоты нельзя: установленный SDK такого запроса не предоставляет, поэтому процент не выдумывается.
+Лимиты показываются прямо в карточке **ChatGPT** (отдельной карточки нет): план, длина окна, время сброса и обратный отсчёт. Данные берутся из фактического ответа ChatGPT, когда лимит подписки исчерпан. Заранее узнать остаток квоты нельзя: установленный SDK такого запроса не предоставляет, поэтому процент не выдумывается.
 
-Переключатель **Продолжать чат автоматически после сброса лимита** по умолчанию выключен. Когда он включён и модель GPT возвращает `usage_limit_reached`, плагин через время сброса плюс задержка (5–15 секунд, по умолчанию 10) отправляет указанную инструкцию (по умолчанию «продолжи») в тот же чат. Продолжается только чат, упёршийся в лимит; у каждого чата один таймер, отменять все запланированные продолжения можно кнопкой на той же карточке.
+Переключатель **Продолжать чат автоматически после сброса лимита** по умолчанию выключен. Настроек всего две: сам переключатель и слово продолжения (по умолчанию «продолжи»). Задержка не настраивается — это случайные 5–15 секунд после времени сброса. Когда лимит возвращается, плагин отправляет это слово в тот же чат. Продолжается только чат, упёршийся в лимит; у каждого чата один таймер, отменять все запланированные продолжения можно кнопкой в карточке.
 
-Ограничения: автоматика живёт в процессе DSH, поэтому после перезапуска DSH запланированное продолжение не сохраняется; если отправка не удалась, ошибка видна на карточке и повтор не выполняется.
+Ограничения: автоматика живёт в процессе DSH, поэтому после перезапуска DSH запланированное продолжение не сохраняется; если отправка не удалась, ошибка видна в карточке и повтор не выполняется.
 
 ### Модели
 
@@ -294,9 +294,9 @@ The plugin renews the sign-in token before it expires. A **Refresh token** butto
 
 ### ChatGPT limits and auto-continue
 
-The plugin page has a **ChatGPT limits** card. It shows the plan, window length, reset time, and a countdown; the data comes from the actual ChatGPT response once the subscription limit is hit. The remaining quota cannot be known in advance: the installed SDK exposes no such query, so no percentage is invented.
+Limits appear inside the existing **ChatGPT** card (there is no separate card): plan, window length, reset time, and a countdown. The data comes from the actual ChatGPT response once the subscription limit is hit. The remaining quota cannot be known in advance: the installed SDK exposes no such query, so no percentage is invented.
 
-The **Continue the chat automatically after the limit resets** switch is off by default. When it is on and a GPT model returns `usage_limit_reached`, the plugin sends the configured instruction (default `продолжи`) into the same chat after the reset time plus a 5–15 s delay (default 10). Only the chat that hit the limit is continued; each chat has one timer, and the same card can cancel every scheduled continuation.
+The **Continue the chat automatically after the limit resets** switch is off by default. There are only two settings: the switch and the continuation word (default `продолжи`). The delay is not configurable; it is a random 5–15 s after the reset time. When the limit is hit, the plugin sends that word into the same chat. Only the chat that hit the limit is continued; each chat has one timer, and a button in the card cancels every scheduled continuation.
 
 Limitations: automation lives in the DSH process, so a pending continuation does not survive a DSH restart; if delivery fails, the card shows the error and nothing retries.
 

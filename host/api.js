@@ -18,7 +18,6 @@ import {
   snapshot,
 } from './config.js'
 import { readSecrets, writeSecrets } from './secrets.js'
-import { AUTO_RESUME_DELAY_MAX_SECONDS, AUTO_RESUME_DELAY_MIN_SECONDS } from './usage-limits.js'
 
 /** Prefix of this plugin's API on the harness web server. */
 export const API_PREFIX = '/api/models-proxy'
@@ -291,14 +290,6 @@ async function saveSettings(ctx, config, payload) {
     && payload.autoResume !== null && typeof payload.autoResume === 'object' ? payload.autoResume : undefined
   if (autoResumeInput !== undefined) {
     if (typeof autoResumeInput.enabled === 'boolean') patch.autoResumeEnabled = autoResumeInput.enabled
-    if (autoResumeInput.delaySeconds !== undefined) {
-      const delay = Number(autoResumeInput.delaySeconds)
-      if (!Number.isInteger(delay)
-        || delay < AUTO_RESUME_DELAY_MIN_SECONDS || delay > AUTO_RESUME_DELAY_MAX_SECONDS) {
-        throw new Error(`autoResume.delaySeconds must be an integer from ${AUTO_RESUME_DELAY_MIN_SECONDS} through ${AUTO_RESUME_DELAY_MAX_SECONDS}.`)
-      }
-      patch.autoResumeDelaySeconds = delay
-    }
     const prompt = stringField(autoResumeInput.prompt, 'autoResume.prompt', 500)
     if (prompt !== undefined) {
       if (prompt === '') throw new Error('autoResume.prompt cannot be empty.')

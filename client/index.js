@@ -100,14 +100,14 @@ window.__ModuleLoader__.load({
       limitsTitle: 'ChatGPT limits',
       limitsHint: 'Read from the provider response when a subscription limit is reached. DSH cannot ask ChatGPT for the remaining plan quota ahead of time.',
       limitsNone: 'No subscription limit has been reached in this DSH process yet.',
+      limitsActive: 'The subscription limit is exhausted until the reset.',
       limitsPlan: 'Plan',
       limitsWindow: 'Window',
       limitsReset: 'Resets',
       limitsRemaining: 'remaining',
       limitsSession: 'Chat',
       autoResume: 'Continue the chat automatically after the limit resets',
-      autoResumeHint: 'After the reset time plus the delay, the plugin sends the instruction below into the same chat. Only the chat that hit the limit is continued.',
-      autoResumeDelay: 'Delay after reset, seconds (5–15)',
+      autoResumeHint: 'After the reset time plus a random 5–15 s delay, the plugin sends the instruction below into the same chat. Only the chat that hit the limit is continued.',
       autoResumePrompt: 'Instruction to send',
       pendingTitle: 'Scheduled continuations',
       pendingEmpty: 'Nothing is scheduled.',
@@ -199,14 +199,14 @@ window.__ModuleLoader__.load({
       limitsTitle: 'Лимиты ChatGPT',
       limitsHint: 'Берутся из ответа провайдера, когда лимит подписки исчерпан. DSH не может заранее узнать остаток квоты плана у ChatGPT.',
       limitsNone: 'В этом процессе DSH лимит подписки ещё не достигался.',
+      limitsActive: 'Лимит подписки исчерпан до времени сброса.',
       limitsPlan: 'План',
       limitsWindow: 'Окно',
       limitsReset: 'Сброс',
       limitsRemaining: 'осталось',
       limitsSession: 'Чат',
       autoResume: 'Продолжать чат автоматически после сброса лимита',
-      autoResumeHint: 'Через время сброса плюс задержка плагин отправит инструкцию ниже в тот же чат. Продолжается только чат, который упёрся в лимит.',
-      autoResumeDelay: 'Задержка после сброса, секунд (5–15)',
+      autoResumeHint: 'Через время сброса плюс случайные 5–15 секунд плагин отправит инструкцию ниже в тот же чат. Продолжается только чат, который упёрся в лимит.',
       autoResumePrompt: 'Что отправить',
       pendingTitle: 'Запланированные продолжения',
       pendingEmpty: 'Ничего не запланировано.',
@@ -246,6 +246,9 @@ window.__ModuleLoader__.load({
 .om-field { display: flex; flex-direction: column; gap: 5px; }
 .om-label { font-weight: 550; }
 .om-value { margin: 2px 0 0; }
+.om-subcard { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 12px; margin-top: 4px;
+  display: flex; flex-direction: column; gap: 8px; }
+.om-subcard-title { margin: 0; font-size: 14px; }
 .om-input, .om-select, .om-textarea { font: inherit; color: inherit; background: var(--dsw-alias-bg-base);
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; padding: 6px 9px; width: 100%; box-sizing: border-box; }
 .om-input:focus, .om-select:focus, .om-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
@@ -361,7 +364,6 @@ window.__ModuleLoader__.load({
         },
         autoResume: {
           enabled: data?.limits?.settings?.enabled === true,
-          delaySeconds: String(data?.limits?.settings?.delaySeconds ?? ''),
           prompt: data?.limits?.settings?.prompt ?? '',
         },
         secrets: {
@@ -414,9 +416,6 @@ window.__ModuleLoader__.load({
       const savedLimits = data?.limits?.settings ?? {}
       const autoResume = {}
       if (draft.autoResume.enabled !== (savedLimits.enabled === true)) autoResume.enabled = draft.autoResume.enabled
-      if (String(draft.autoResume.delaySeconds) !== String(savedLimits.delaySeconds ?? '')) {
-        autoResume.delaySeconds = Number(draft.autoResume.delaySeconds)
-      }
       if (draft.autoResume.prompt !== (savedLimits.prompt ?? '')) autoResume.prompt = draft.autoResume.prompt
       return {
         providers,
@@ -750,6 +749,18 @@ window.__ModuleLoader__.load({
                 : `${t('proxyFailed')} · ${proxyResult.route}`
                   + `${proxyResult.status ? ` (HTTP ${proxyResult.status})` : ''}`
                   + `${proxyResult.error ? `: ${proxyResult.error}` : ''}`)),
+        provider === 'chatgpt'
+          ? h(LimitsSection, {
+            limits: props.limits,
+            tick: props.tick,
+            draft,
+            t,
+            disabled,
+            busy,
+            onAutoResume: props.onAutoResume,
+            onCancelAutoResume: props.onCancelAutoResume,
+          })
+          : null,
         h('details', { className: 'om-details', ref: detailsRef },
           h('summary', { className: 'om-summary' }, t('settings')),
           h('div', { className: 'om-grid' },
@@ -788,6 +799,72 @@ window.__ModuleLoader__.load({
             onChange: value => update('models', value),
           }),
         ))
+    }
+
+    /** Limit facts and automation controls, rendered inside the ChatGPT card. */
+    function LimitsSection(props) {
+      const { limits, tick, draft, t, disabled, busy } = props
+      const limit = limits?.last
+      const pending = Array.isArray(limits?.pending) ? limits.pending : []
+      const resetAt = limit?.resetsAt === undefined ? undefined : Date.parse(limit.resetsAt)
+      const active = resetAt !== undefined && resetAt > tick
+      return h('div', { className: 'om-subcard' },
+        h('div', { className: 'om-card-head' },
+          h('h4', { className: 'om-subcard-title' }, t('limitsTitle'))),
+        h('p', { className: 'om-hint' }, t('limitsHint')),
+        limit === undefined
+          ? h('p', { className: 'om-hint' }, t('limitsNone'))
+          : h('div', { className: 'om-grid' },
+            h('div', null,
+              h('span', { className: 'om-label' }, t('limitsPlan')),
+              h('p', { className: 'om-value' }, limit.planType ?? '—')),
+            h('div', null,
+              h('span', { className: 'om-label' }, t('limitsWindow')),
+              h('p', { className: 'om-value' }, limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
+            h('div', null,
+              h('span', { className: 'om-label' }, t('limitsReset')),
+              h('p', { className: 'om-value' },
+                resetAt === undefined
+                  ? '—'
+                  : `${formatTime(resetAt)} · ${t('limitsRemaining')} ${formatCountdown(resetAt - tick)}`))),
+        active ? h('p', { className: 'om-hint om-status-warn' }, t('limitsActive')) : null,
+        h('label', { className: 'om-check' },
+          h('input', {
+            type: 'checkbox',
+            checked: draft.autoResume.enabled,
+            disabled,
+            onChange: event => props.onAutoResume('enabled', event.target.checked),
+          }),
+          t('autoResume')),
+        h('p', { className: 'om-hint' }, t('autoResumeHint')),
+        h(TextField, {
+          label: t('autoResumePrompt'),
+          value: draft.autoResume.prompt,
+          placeholder: 'продолжи',
+          disabled,
+          onChange: value => props.onAutoResume('prompt', value),
+        }),
+        h('div', { className: 'om-row' },
+          h('strong', null, t('pendingTitle')),
+          pending.length === 0
+            ? null
+            : h('button', {
+              type: 'button',
+              className: 'om-btn om-btn-sm',
+              disabled: disabled || busy === 'cancel-resume',
+              onClick: () => props.onCancelAutoResume(),
+            }, t('cancelPending'))),
+        pending.length === 0
+          ? h('p', { className: 'om-hint' }, t('pendingEmpty'))
+          : pending.map(item => h('p', { key: item.sessionId, className: 'om-value' },
+            `${t('limitsSession')} ${String(item.sessionId).slice(0, 8)} · ${t('pendingAt')} ${formatTime(Date.parse(item.at))} · ${item.prompt}`
+            + `${item.state === 'failed' ? ` · ${t('lastResumeFailed')}${item.error ? `: ${item.error}` : ''}` : ''}`)),
+        limits?.lastResume === undefined
+          ? null
+          : h('p', { className: limits.lastResume.ok ? 'om-test om-success' : 'om-test om-error' },
+            `${limits.lastResume.ok ? t('lastResumeOk') : t('lastResumeFailed')}`
+            + ` · ${formatTime(Date.parse(limits.lastResume.at))}`
+            + `${limits.lastResume.error ? `: ${limits.lastResume.error}` : ''}`))
     }
 
     /** The page itself. */
@@ -1215,15 +1292,15 @@ window.__ModuleLoader__.load({
           onComplete: completeSignIn,
           onCancelSignIn: cancelSignIn,
           onTestProxy: testProxy,
+          limits: data.limits ?? {},
+          tick,
+          onAutoResume: updateAutoResume,
+          onCancelAutoResume: cancelPending,
           onCallbackUrl: (value) => { setCallbackUrls(current => ({ ...current, [provider]: value })) },
         })
       })
 
       const globalProxyStored = data.global?.secrets?.proxyPassword === true
-      const limits = data.limits ?? {}
-      const limit = limits.last
-      const pendingContinuations = Array.isArray(limits.pending) ? limits.pending : []
-      const resetAt = limit?.resetsAt === undefined ? undefined : Date.parse(limit.resetsAt)
       return h('div', { className: 'om-page' },
         h('div', { className: 'om-lang-box' },
           h('label', { className: 'om-check' },
@@ -1298,70 +1375,6 @@ window.__ModuleLoader__.load({
                   : `${t('proxyFailed')}${globalProxyResult.route ? ` · ${globalProxyResult.route}` : ''}`
                     + `${globalProxyResult.status ? ` (HTTP ${globalProxyResult.status})` : ''}`
                     + `${globalProxyResult.error ? `: ${globalProxyResult.error}` : ''}`))),
-        h('section', { className: 'om-card' },
-          h('div', { className: 'om-card-head' },
-            h('h3', { className: 'om-card-title' }, t('limitsTitle'))),
-          h('p', { className: 'om-hint' }, t('limitsHint')),
-          limit === undefined
-            ? h('p', { className: 'om-hint' }, t('limitsNone'))
-            : h('div', { className: 'om-grid' },
-              h('div', null,
-                h('span', { className: 'om-label' }, t('limitsPlan')),
-                h('p', { className: 'om-value' }, limit.planType ?? '—')),
-              h('div', null,
-                h('span', { className: 'om-label' }, t('limitsWindow')),
-                h('p', { className: 'om-value' }, limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
-              h('div', null,
-                h('span', { className: 'om-label' }, t('limitsReset')),
-                h('p', { className: 'om-value' },
-                  resetAt === undefined
-                    ? '—'
-                    : `${formatTime(resetAt)} · ${t('limitsRemaining')} ${formatCountdown(resetAt - tick)}`))),
-          h('label', { className: 'om-check' },
-            h('input', {
-              type: 'checkbox',
-              checked: draft.autoResume.enabled,
-              disabled,
-              onChange: event => updateAutoResume('enabled', event.target.checked),
-            }),
-            t('autoResume')),
-          h('p', { className: 'om-hint' }, t('autoResumeHint')),
-          h('div', { className: 'om-grid' },
-            h(TextField, {
-              label: t('autoResumeDelay'),
-              value: draft.autoResume.delaySeconds,
-              placeholder: '10',
-              disabled,
-              onChange: value => updateAutoResume('delaySeconds', value),
-            }),
-            h(TextField, {
-              label: t('autoResumePrompt'),
-              value: draft.autoResume.prompt,
-              placeholder: 'продолжи',
-              disabled,
-              onChange: value => updateAutoResume('prompt', value),
-            })),
-          h('div', { className: 'om-row' },
-            h('strong', null, t('pendingTitle')),
-            pendingContinuations.length === 0
-              ? null
-              : h('button', {
-                type: 'button',
-                className: 'om-btn om-btn-sm',
-                disabled: disabled || busy === 'cancel-resume',
-                onClick: () => { void cancelPending() },
-              }, t('cancelPending'))),
-          pendingContinuations.length === 0
-            ? h('p', { className: 'om-hint' }, t('pendingEmpty'))
-            : pendingContinuations.map(item => h('p', { key: item.sessionId, className: 'om-value' },
-              `${t('limitsSession')} ${String(item.sessionId).slice(0, 8)} · ${t('pendingAt')} ${formatTime(Date.parse(item.at))} · ${item.prompt}`
-              + `${item.state === 'failed' ? ` · ${t('lastResumeFailed')}${item.error ? `: ${item.error}` : ''}` : ''}`)),
-          limits.lastResume === undefined
-            ? null
-            : h('p', { className: limits.lastResume.ok ? 'om-test om-success' : 'om-test om-error' },
-              `${limits.lastResume.ok ? t('lastResumeOk') : t('lastResumeFailed')}`
-              + ` · ${formatTime(Date.parse(limits.lastResume.at))}`
-              + `${limits.lastResume.error ? `: ${limits.lastResume.error}` : ''}`)),
         providerCards,
         error === null ? null : h('p', { className: 'om-notice om-error', role: 'alert' }, error),
         notice === null ? null : h('p', { className: 'om-notice om-success', role: 'status' }, notice),

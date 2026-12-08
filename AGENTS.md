@@ -45,7 +45,7 @@
 | `host/api.js` | `/api/models-proxy/*` (+ legacy `/api/oauth-models/*`): state/settings/oauth/proxy-test, валидация. |
 | `host/global-proxy*.js` | Process-wide dispatcher DSH из UI-настроек; lifecycle, fail-closed policy. |
 | `host/adapters/chatgpt*.js` | Codex Responses adapter и wire-трансляция. |
-| `host/usage-limits.js` | Разбор `usage_limit_reached`, границы задержки, текст ошибки лимита. |
+| `host/usage-limits.js` | Разбор `usage_limit_reached`, случайная задержка 5–15 с, текст ошибки лимита. |
 | `host/auto-resume.js` | Один таймер на Session; `sessionController.prompt` в тот же чат. |
 | `client/index.js` | Страница в `plugins.bundle.config`, локали `en`/`ru`. |
 | `tests/`, `scripts/check-syntax.js` | Регрессии и проверка синтаксиса. |
@@ -82,8 +82,11 @@
   ingest перевзводит его, второй чат получает свой.
 - Отправка — только штатный `ctx.get('sessionController').prompt({ mode: 'queue', content: [text] })`.
   Не писать в лог сессии вручную и не создавать задачи планировщика.
-- Включение по умолчанию `false`; задержка 5–15 с (по умолчанию 10); текст по умолчанию «продолжи».
+- Включение по умолчанию `false`; задержка **случайная** 5–15 с, пользователь её не настраивает;
+  в настройках только переключатель и слово продолжения (по умолчанию «продолжи»).
   Выключенный переключатель только показывает лимит и ничего не отправляет.
+- Блок лимитов и автопродолжения живёт **внутри существующей карточки ChatGPT**, отдельной
+  карточки быть не должно.
 - Сбой отправки фиксируется в состоянии страницы; повторно не пытаться. `dispose()` снимает таймеры.
 
 ## Инварианты

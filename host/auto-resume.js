@@ -13,19 +13,18 @@
  */
 import { randomUUID } from 'node:crypto'
 import {
-  clampDelaySeconds,
   clampPrompt,
   describeLimit,
   parseUsageLimit,
+  randomDelaySeconds,
   resumeAt,
 } from './usage-limits.js'
 
-/** Automation switch and its two settings, read live from the plugin config. */
+/** Automation switch and its prompt, read live from the plugin config. */
 function automationSettings(values) {
   const read = typeof values === 'function' ? values() : values ?? {}
   return {
     enabled: read.autoResumeEnabled === true,
-    delaySeconds: clampDelaySeconds(read.autoResumeDelaySeconds),
     prompt: clampPrompt(read.autoResumePrompt),
   }
 }
@@ -36,6 +35,7 @@ function pendingView(entry) {
     sessionId: entry.sessionId,
     at: new Date(entry.at).toISOString(),
     prompt: entry.prompt,
+    delaySeconds: entry.delaySeconds,
     state: entry.state,
     ...entry.error === undefined ? {} : { error: entry.error },
   }
@@ -47,14 +47,19 @@ export class AutoResume {
    *   ctx: object,
    *   values: () => object,
    *   now?: () => number,
+   *   random?: () => number,
    *   setTimer?: (callback: () => void, delayMs: number) => object,
    *   clearTimer?: (timer: object) => void,
    * }} options - plugin context, live config reader, and test hooks.
    */
-  constructor({ ctx, values, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
+  constructor({
+    ctx, values, now = () => Date.now(), random = Math.random,
+    setTimer = setTimeout, clearTimer = clearTimeout,
+  }) {
     this.ctx = ctx
     this.values = values
     this.now = now
+    this.random = random
     this.setTimer = setTimer
     this.clearTimer = clearTimer
     this.pending = new Map()
@@ -94,8 +99,11 @@ export class AutoResume {
   /** Replace any pending continuation for this Session with a fresh timer. */
   arm(sessionId, limit, settings) {
     this.cancel(sessionId)
-    const at = resumeAt(limit, settings.delaySeconds, this.now())
-    const entry = { sessionId, at, prompt: settings.prompt, state: 'pending', error: undefined, timer: undefined }
+    const delaySeconds = randomDelaySeconds(this.random)
+    const at = resumeAt(limit, delaySeconds, this.now())
+    const entry = {
+      sessionId, at, delaySeconds, prompt: settings.prompt, state: 'pending', error: undefined, timer: undefined,
+    }
     entry.timer = this.setTimer(() => { void this.fire(sessionId) }, Math.max(0, at - this.now()))
     entry.timer?.unref?.()
     this.pending.set(sessionId, entry)
