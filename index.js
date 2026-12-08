@@ -15,6 +15,7 @@ import {
   snapshot,
 } from './host/config.js'
 import { registerApiRoutes } from './host/api.js'
+import { AutoResume } from './host/auto-resume.js'
 import { ChatGptAdapter } from './host/adapters/chatgpt.js'
 import { OAuthManager } from './host/oauth.js'
 import { Transport } from './host/transport.js'
@@ -32,8 +33,9 @@ export { Config }
 export function apply(ctx, config) {
   const transport = new Transport()
   const auth = new OAuthManager({ ctx, config, transport })
+  const autoResume = new AutoResume({ ctx, values: () => snapshot(config) })
   const adapters = {
-    chatgpt: new ChatGptAdapter({ config, auth, transport }),
+    chatgpt: new ChatGptAdapter({ config, auth, transport, autoResume }),
   }
   const globalProxy = new GlobalProxyManager({
     ctx,
@@ -95,11 +97,12 @@ export function apply(ctx, config) {
 
   // The settings page talks to the Host through this same-origin API.
   ctx.inject(['webServer'], (child) => {
-    child.effect(() => registerApiRoutes(ctx, child.webServer, { auth, config, globalProxy }), 'models-proxy: settings API')
+    child.effect(() => registerApiRoutes(ctx, child.webServer, { auth, config, globalProxy, autoResume }), 'models-proxy: settings API')
   })
 
   ctx.effect(() => () => {
     auth.dispose()
+    autoResume.dispose()
     void transport.dispose()
     void globalProxy.dispose()
   }, 'models-proxy: sign-in, transport, and global proxy lifetime')

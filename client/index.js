@@ -97,6 +97,24 @@ window.__ModuleLoader__.load({
       loadFailed: 'Could not read the plugin state',
       retry: 'Retry',
       chatgptName: 'ChatGPT',
+      limitsTitle: 'ChatGPT limits',
+      limitsHint: 'Read from the provider response when a subscription limit is reached. DSH cannot ask ChatGPT for the remaining plan quota ahead of time.',
+      limitsNone: 'No subscription limit has been reached in this DSH process yet.',
+      limitsPlan: 'Plan',
+      limitsWindow: 'Window',
+      limitsReset: 'Resets',
+      limitsRemaining: 'remaining',
+      limitsSession: 'Chat',
+      autoResume: 'Continue the chat automatically after the limit resets',
+      autoResumeHint: 'After the reset time plus the delay, the plugin sends the instruction below into the same chat. Only the chat that hit the limit is continued.',
+      autoResumeDelay: 'Delay after reset, seconds (5–15)',
+      autoResumePrompt: 'Instruction to send',
+      pendingTitle: 'Scheduled continuations',
+      pendingEmpty: 'Nothing is scheduled.',
+      pendingAt: 'at',
+      cancelPending: 'Cancel all',
+      lastResumeOk: 'The last automatic continuation was accepted',
+      lastResumeFailed: 'The last automatic continuation failed',
     }
 
     /** Russian copy. */
@@ -178,6 +196,24 @@ window.__ModuleLoader__.load({
       loadFailed: 'Не удалось прочитать состояние плагина',
       retry: 'Повторить',
       chatgptName: 'ChatGPT',
+      limitsTitle: 'Лимиты ChatGPT',
+      limitsHint: 'Берутся из ответа провайдера, когда лимит подписки исчерпан. DSH не может заранее узнать остаток квоты плана у ChatGPT.',
+      limitsNone: 'В этом процессе DSH лимит подписки ещё не достигался.',
+      limitsPlan: 'План',
+      limitsWindow: 'Окно',
+      limitsReset: 'Сброс',
+      limitsRemaining: 'осталось',
+      limitsSession: 'Чат',
+      autoResume: 'Продолжать чат автоматически после сброса лимита',
+      autoResumeHint: 'Через время сброса плюс задержка плагин отправит инструкцию ниже в тот же чат. Продолжается только чат, который упёрся в лимит.',
+      autoResumeDelay: 'Задержка после сброса, секунд (5–15)',
+      autoResumePrompt: 'Что отправить',
+      pendingTitle: 'Запланированные продолжения',
+      pendingEmpty: 'Ничего не запланировано.',
+      pendingAt: 'в',
+      cancelPending: 'Отменить все',
+      lastResumeOk: 'Последнее автопродолжение принято',
+      lastResumeFailed: 'Последнее автопродолжение не удалось',
     }
 
     /** Stylesheet for the page; colours inherit the harness theme. */
@@ -209,6 +245,7 @@ window.__ModuleLoader__.load({
 .om-btn-sm { padding: 3px 9px; font-size: 12px; }
 .om-field { display: flex; flex-direction: column; gap: 5px; }
 .om-label { font-weight: 550; }
+.om-value { margin: 2px 0 0; }
 .om-input, .om-select, .om-textarea { font: inherit; color: inherit; background: var(--dsw-alias-bg-base);
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; padding: 6px 9px; width: 100%; box-sizing: border-box; }
 .om-input:focus, .om-select:focus, .om-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
@@ -322,6 +359,11 @@ window.__ModuleLoader__.load({
           proxyUrl: data?.global?.proxyUrl ?? '',
           proxyUsername: data?.global?.proxyUsername ?? '',
         },
+        autoResume: {
+          enabled: data?.limits?.settings?.enabled === true,
+          delaySeconds: String(data?.limits?.settings?.delaySeconds ?? ''),
+          prompt: data?.limits?.settings?.prompt ?? '',
+        },
         secrets: {
           globalProxyPassword: '',
           chatgptProxyPassword: '',
@@ -369,10 +411,18 @@ window.__ModuleLoader__.load({
       if (draft.global.enabled !== (data?.global?.enabled === true)) global.enabled = draft.global.enabled
       if (draft.global.proxyUrl !== (data?.global?.proxyUrl ?? '')) global.proxyUrl = draft.global.proxyUrl
       if (draft.global.proxyUsername !== (data?.global?.proxyUsername ?? '')) global.proxyUsername = draft.global.proxyUsername
+      const savedLimits = data?.limits?.settings ?? {}
+      const autoResume = {}
+      if (draft.autoResume.enabled !== (savedLimits.enabled === true)) autoResume.enabled = draft.autoResume.enabled
+      if (String(draft.autoResume.delaySeconds) !== String(savedLimits.delaySeconds ?? '')) {
+        autoResume.delaySeconds = Number(draft.autoResume.delaySeconds)
+      }
+      if (draft.autoResume.prompt !== (savedLimits.prompt ?? '')) autoResume.prompt = draft.autoResume.prompt
       return {
         providers,
         secrets,
         ...Object.keys(global).length === 0 ? {} : { global },
+        ...Object.keys(autoResume).length === 0 ? {} : { autoResume },
       }
     }
 
@@ -414,6 +464,17 @@ window.__ModuleLoader__.load({
       } catch {
         return String(ms)
       }
+    }
+
+    /** Compact, language-neutral countdown such as `4h 21m` or `12s`. */
+    function formatCountdown(ms) {
+      const total = Math.max(0, Math.round(Number(ms) / 1000))
+      const hours = Math.floor(total / 3600)
+      const minutes = Math.floor((total % 3600) / 60)
+      const seconds = total % 60
+      if (hours > 0) return `${hours}h ${minutes}m`
+      if (minutes > 0) return `${minutes}m ${seconds}s`
+      return `${seconds}s`
     }
 
     /** One labelled text input. */
@@ -767,6 +828,19 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => { void refresh() }, [refresh])
 
+      // Limits change while the page is open, and a pending continuation is
+      // often discovered long after the first load.
+      const [tick, setTick] = React.useState(() => Date.now())
+      React.useEffect(() => {
+        const timer = setInterval(() => { void refreshRef.current?.() }, 20_000)
+        return () => clearInterval(timer)
+      }, [])
+      React.useEffect(() => {
+        if (data?.limits?.last?.resetsAt === undefined) return undefined
+        const timer = setInterval(() => setTick(Date.now()), 1000)
+        return () => clearInterval(timer)
+      }, [data?.limits?.last?.resetsAt])
+
       React.useEffect(() => {
         if (data === null || dirty) return
         setDraft(draftFromState(data))
@@ -817,6 +891,12 @@ window.__ModuleLoader__.load({
         setProxyResults({})
         setGlobalProxyResult(null)
       }
+      const updateAutoResume = (field, value) => {
+        setDraft(current => ({ ...current, autoResume: { ...current.autoResume, [field]: value } }))
+        setDirty(true)
+        setNotice(null)
+        setError(null)
+      }
       const updateSecret = (name, value) => {
         setDraft(current => ({
           ...current,
@@ -864,6 +944,22 @@ window.__ModuleLoader__.load({
         setDraft(draftFromState(next))
         setDirty(false)
         return next
+      }
+
+      const cancelPending = async () => {
+        setBusy('cancel-resume')
+        setError(null)
+        setNotice(null)
+        try {
+          const next = await request('auto-resume/cancel', { method: 'POST', body: JSON.stringify({}) })
+          setData(next)
+          if (!dirty) setDraft(draftFromState(next))
+          setNotice(t('saved'))
+        } catch (cancelError) {
+          setError(`${t('failed')}: ${cancelError instanceof Error ? cancelError.message : String(cancelError)}`)
+        } finally {
+          setBusy(null)
+        }
       }
 
       const save = async () => {
@@ -1124,6 +1220,10 @@ window.__ModuleLoader__.load({
       })
 
       const globalProxyStored = data.global?.secrets?.proxyPassword === true
+      const limits = data.limits ?? {}
+      const limit = limits.last
+      const pendingContinuations = Array.isArray(limits.pending) ? limits.pending : []
+      const resetAt = limit?.resetsAt === undefined ? undefined : Date.parse(limit.resetsAt)
       return h('div', { className: 'om-page' },
         h('div', { className: 'om-lang-box' },
           h('label', { className: 'om-check' },
@@ -1198,6 +1298,70 @@ window.__ModuleLoader__.load({
                   : `${t('proxyFailed')}${globalProxyResult.route ? ` · ${globalProxyResult.route}` : ''}`
                     + `${globalProxyResult.status ? ` (HTTP ${globalProxyResult.status})` : ''}`
                     + `${globalProxyResult.error ? `: ${globalProxyResult.error}` : ''}`))),
+        h('section', { className: 'om-card' },
+          h('div', { className: 'om-card-head' },
+            h('h3', { className: 'om-card-title' }, t('limitsTitle'))),
+          h('p', { className: 'om-hint' }, t('limitsHint')),
+          limit === undefined
+            ? h('p', { className: 'om-hint' }, t('limitsNone'))
+            : h('div', { className: 'om-grid' },
+              h('div', null,
+                h('span', { className: 'om-label' }, t('limitsPlan')),
+                h('p', { className: 'om-value' }, limit.planType ?? '—')),
+              h('div', null,
+                h('span', { className: 'om-label' }, t('limitsWindow')),
+                h('p', { className: 'om-value' }, limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
+              h('div', null,
+                h('span', { className: 'om-label' }, t('limitsReset')),
+                h('p', { className: 'om-value' },
+                  resetAt === undefined
+                    ? '—'
+                    : `${formatTime(resetAt)} · ${t('limitsRemaining')} ${formatCountdown(resetAt - tick)}`))),
+          h('label', { className: 'om-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.autoResume.enabled,
+              disabled,
+              onChange: event => updateAutoResume('enabled', event.target.checked),
+            }),
+            t('autoResume')),
+          h('p', { className: 'om-hint' }, t('autoResumeHint')),
+          h('div', { className: 'om-grid' },
+            h(TextField, {
+              label: t('autoResumeDelay'),
+              value: draft.autoResume.delaySeconds,
+              placeholder: '10',
+              disabled,
+              onChange: value => updateAutoResume('delaySeconds', value),
+            }),
+            h(TextField, {
+              label: t('autoResumePrompt'),
+              value: draft.autoResume.prompt,
+              placeholder: 'продолжи',
+              disabled,
+              onChange: value => updateAutoResume('prompt', value),
+            })),
+          h('div', { className: 'om-row' },
+            h('strong', null, t('pendingTitle')),
+            pendingContinuations.length === 0
+              ? null
+              : h('button', {
+                type: 'button',
+                className: 'om-btn om-btn-sm',
+                disabled: disabled || busy === 'cancel-resume',
+                onClick: () => { void cancelPending() },
+              }, t('cancelPending'))),
+          pendingContinuations.length === 0
+            ? h('p', { className: 'om-hint' }, t('pendingEmpty'))
+            : pendingContinuations.map(item => h('p', { key: item.sessionId, className: 'om-value' },
+              `${t('limitsSession')} ${String(item.sessionId).slice(0, 8)} · ${t('pendingAt')} ${formatTime(Date.parse(item.at))} · ${item.prompt}`
+              + `${item.state === 'failed' ? ` · ${t('lastResumeFailed')}${item.error ? `: ${item.error}` : ''}` : ''}`)),
+          limits.lastResume === undefined
+            ? null
+            : h('p', { className: limits.lastResume.ok ? 'om-test om-success' : 'om-test om-error' },
+              `${limits.lastResume.ok ? t('lastResumeOk') : t('lastResumeFailed')}`
+              + ` · ${formatTime(Date.parse(limits.lastResume.at))}`
+              + `${limits.lastResume.error ? `: ${limits.lastResume.error}` : ''}`)),
         providerCards,
         error === null ? null : h('p', { className: 'om-notice om-error', role: 'alert' }, error),
         notice === null ? null : h('p', { className: 'om-notice om-success', role: 'status' }, notice),

@@ -18,6 +18,7 @@ import {
   snapshot,
 } from './config.js'
 import { readSecrets, writeSecrets } from './secrets.js'
+import { AUTO_RESUME_DELAY_MAX_SECONDS, AUTO_RESUME_DELAY_MIN_SECONDS } from './usage-limits.js'
 
 /** Prefix of this plugin's API on the harness web server. */
 export const API_PREFIX = '/api/models-proxy'
@@ -155,6 +156,7 @@ async function stateOf(deps) {
       advertised: advertised[provider],
       pending: pending[provider],
     }])),
+    limits: deps.autoResume?.state(),
   }
 }
 
@@ -285,6 +287,25 @@ async function saveSettings(ctx, config, payload) {
     patch.pageLanguage = payload.pageLanguage
   }
 
+  const autoResumeInput = payload !== null && typeof payload === 'object'
+    && payload.autoResume !== null && typeof payload.autoResume === 'object' ? payload.autoResume : undefined
+  if (autoResumeInput !== undefined) {
+    if (typeof autoResumeInput.enabled === 'boolean') patch.autoResumeEnabled = autoResumeInput.enabled
+    if (autoResumeInput.delaySeconds !== undefined) {
+      const delay = Number(autoResumeInput.delaySeconds)
+      if (!Number.isInteger(delay)
+        || delay < AUTO_RESUME_DELAY_MIN_SECONDS || delay > AUTO_RESUME_DELAY_MAX_SECONDS) {
+        throw new Error(`autoResume.delaySeconds must be an integer from ${AUTO_RESUME_DELAY_MIN_SECONDS} through ${AUTO_RESUME_DELAY_MAX_SECONDS}.`)
+      }
+      patch.autoResumeDelaySeconds = delay
+    }
+    const prompt = stringField(autoResumeInput.prompt, 'autoResume.prompt', 500)
+    if (prompt !== undefined) {
+      if (prompt === '') throw new Error('autoResume.prompt cannot be empty.')
+      patch.autoResumePrompt = prompt
+    }
+  }
+
   // Secrets are written first: a credentials failure then leaves the rest of
   // the settings untouched instead of half-applied.
   if (Object.keys(secretPatch).length > 0) await writeSecrets(ctx, secretPatch)
@@ -361,6 +382,13 @@ async function handle(ctx, deps, req, res, prefix = API_PREFIX) {
     if (route === '/oauth/signout') {
       const provider = providerOf(payload)
       await deps.auth.signOut(provider)
+      sendJson(res, 200, await stateOf(deps))
+      return
+    }
+    if (route === '/auto-resume/cancel') {
+      const sessionId = typeof payload?.sessionId === 'string' ? payload.sessionId : undefined
+      if (sessionId === undefined) deps.autoResume?.cancelAll()
+      else deps.autoResume?.cancel(sessionId)
       sendJson(res, 200, await stateOf(deps))
       return
     }

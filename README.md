@@ -36,6 +36,8 @@
 - строгая защита от обхода прокси: если выбранный прокси не работает, запрос завершается ошибкой и не отправляется напрямую;
 - вход в ChatGPT через OAuth 2.0 + PKCE;
 - автоматическое обновление токена входа;
+- отображение лимита ChatGPT: план, окно, время сброса и обратный отсчёт;
+- по желанию — автоматическое продолжение того же чата после сброса лимита (задержка 5–15 с);
 - потоковые ответы и работа с инструментами DSH;
 - выбор уровня рассуждения: Off, Low, Medium, High или Extra high;
 - хранение паролей и токенов только в защищённом хранилище учётных данных DSH;
@@ -134,6 +136,14 @@ git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
 
 Плагин автоматически обновляет токен до окончания его срока действия. Для ручного обновления остаётся кнопка **Refresh token**.
 
+### Лимиты ChatGPT и авто-продолжение
+
+На странице плагина есть карточка **Лимиты ChatGPT**. Она показывает план, длину окна, время сброса и обратный отсчёт — данные берутся из фактического ответа ChatGPT, когда лимит подписки исчерпан. Заранее узнать остаток квоты нельзя: установленный SDK такого запроса не предоставляет, поэтому процент не выдумывается.
+
+Переключатель **Продолжать чат автоматически после сброса лимита** по умолчанию выключен. Когда он включён и модель GPT возвращает `usage_limit_reached`, плагин через время сброса плюс задержка (5–15 секунд, по умолчанию 10) отправляет указанную инструкцию (по умолчанию «продолжи») в тот же чат. Продолжается только чат, упёршийся в лимит; у каждого чата один таймер, отменять все запланированные продолжения можно кнопкой на той же карточке.
+
+Ограничения: автоматика живёт в процессе DSH, поэтому после перезапуска DSH запланированное продолжение не сохраняется; если отправка не удалась, ошибка видна на карточке и повтор не выполняется.
+
 ### Модели
 
 Начальный список содержит модели, которые были проверены разработчиком:
@@ -182,6 +192,8 @@ You can proxy all supported DSH traffic or ChatGPT traffic only.
 - strict protection against proxy bypass: when the selected proxy is broken, the request fails instead of being sent directly;
 - ChatGPT sign-in with OAuth 2.0 + PKCE;
 - automatic sign-in token renewal;
+- ChatGPT limit display: plan, window, reset time, and a countdown;
+- optional automatic continuation of the same chat after the limit resets (5–15 s delay);
 - streaming responses and DSH tool support;
 - native reasoning choices: Off, Low, Medium, High, and Extra high;
 - passwords and tokens stored only in DSH Credentials;
@@ -279,6 +291,14 @@ The `global` and `custom` routes are strict. A missing, invalid, or unavailable 
 6. Select a ChatGPT model from the normal DSH model list.
 
 The plugin renews the sign-in token before it expires. A **Refresh token** button remains available for manual renewal.
+
+### ChatGPT limits and auto-continue
+
+The plugin page has a **ChatGPT limits** card. It shows the plan, window length, reset time, and a countdown; the data comes from the actual ChatGPT response once the subscription limit is hit. The remaining quota cannot be known in advance: the installed SDK exposes no such query, so no percentage is invented.
+
+The **Continue the chat automatically after the limit resets** switch is off by default. When it is on and a GPT model returns `usage_limit_reached`, the plugin sends the configured instruction (default `продолжи`) into the same chat after the reset time plus a 5–15 s delay (default 10). Only the chat that hit the limit is continued; each chat has one timer, and the same card can cancel every scheduled continuation.
+
+Limitations: automation lives in the DSH process, so a pending continuation does not survive a DSH restart; if delivery fails, the card shows the error and nothing retries.
 
 ### Models
 

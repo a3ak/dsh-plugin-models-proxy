@@ -7,6 +7,12 @@
  */
 import Schema from '@deepseek-ai/schemastery'
 import {
+  AUTO_RESUME_DEFAULT_PROMPT,
+  AUTO_RESUME_DELAY_DEFAULT_SECONDS,
+  AUTO_RESUME_DELAY_MAX_SECONDS,
+  AUTO_RESUME_DELAY_MIN_SECONDS,
+} from './usage-limits.js'
+import {
   GLOBAL_PROXY_PASSWORD_KEY,
   PROXY_MODES,
   describeProxy,
@@ -101,6 +107,13 @@ export const Config = Schema.object({
   chatgptTokenUrl: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.tokenUrl).volatile(),
   chatgptCallbackPath: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.callbackPath).volatile(),
   chatgptScopes: Schema.string().default(PROVIDER_DEFAULTS.chatgpt.scopes).volatile(),
+  autoResumeEnabled: Schema.boolean().default(false).volatile(),
+  autoResumeDelaySeconds: Schema.number().step(1)
+    .min(AUTO_RESUME_DELAY_MIN_SECONDS)
+    .max(AUTO_RESUME_DELAY_MAX_SECONDS)
+    .default(AUTO_RESUME_DELAY_DEFAULT_SECONDS)
+    .volatile(),
+  autoResumePrompt: Schema.string().default(AUTO_RESUME_DEFAULT_PROMPT).volatile(),
 
 })
 

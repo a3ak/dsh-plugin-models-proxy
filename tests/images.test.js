@@ -8,7 +8,8 @@ const dataModule = source => 'data:text/javascript;base64,' + Buffer.from(source
 // Only the schema builder is stubbed; exercise the real catalog and projections.
 const config = await readFile(new URL('../host/config.js', import.meta.url), 'utf8')
 const configUrl = dataModule(config.replace("import Schema from '@deepseek-ai/schemastery'", 'const Schema = new Proxy(function(){}, { get: () => Schema, apply: () => Schema })')
-  .replace("'./proxy-choice.js'", JSON.stringify(new URL('../host/proxy-choice.js', import.meta.url).href)))
+  .replace("'./proxy-choice.js'", JSON.stringify(new URL('../host/proxy-choice.js', import.meta.url).href))
+  .replace("'./usage-limits.js'", JSON.stringify(new URL('../host/usage-limits.js', import.meta.url).href)))
 const models = await readFile(new URL('../host/models.js', import.meta.url), 'utf8')
 const { modelInfo, resolvedModelInfo, modelsFor } = await import(dataModule(models
   .replace("'./config.js'", JSON.stringify(configUrl))

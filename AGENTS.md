@@ -25,6 +25,9 @@
 9. **Строго OAuth-подписка.** API-ключи и платный API не предлагать как замену OAuth.
 10. **Git.** Изменения версионируются; `AGENTS.md` и `README.md` входят в репозиторий. Секреты,
     токены и конфигурацию профиля DSH в Git не добавлять.
+11. **Лимиты и авто-продолжение.** Показывать факт лимита ChatGPT (`plan_type`,
+    `limit_window_minutes`, время сброса) и уметь автоматически отправить инструкцию в тот же чат
+    после `resets_at` + задержка 5–15 с. По умолчанию выключено.
 
 ## Архитектура
 
@@ -42,6 +45,8 @@
 | `host/api.js` | `/api/models-proxy/*` (+ legacy `/api/oauth-models/*`): state/settings/oauth/proxy-test, валидация. |
 | `host/global-proxy*.js` | Process-wide dispatcher DSH из UI-настроек; lifecycle, fail-closed policy. |
 | `host/adapters/chatgpt*.js` | Codex Responses adapter и wire-трансляция. |
+| `host/usage-limits.js` | Разбор `usage_limit_reached`, границы задержки, текст ошибки лимита. |
+| `host/auto-resume.js` | Один таймер на Session; `sessionController.prompt` в тот же чат. |
 | `client/index.js` | Страница в `plugins.bundle.config`, локали `en`/`ru`. |
 | `tests/`, `scripts/check-syntax.js` | Регрессии и проверка синтаксиса. |
 
@@ -67,6 +72,19 @@
   глобальный `fetch` с этим dispatcher несовместим.
 - `proxy/test` и `proxy/test-global` принимают несохранённые значения и сообщают route, статус,
   задержку и ошибку.
+
+## Лимиты и авто-продолжение
+
+- Источник данных — тело ответа 429 (`usage_limit_reached`): `plan_type`, `limit_window_minutes`,
+  `resets_at`, `resets_in_seconds`. Проактивный остаток квоты ChatGPT в установленном SDK не
+  раскрывается — не выдумывать процент и не опрашивать неизвестные эндпоинты.
+- Сессию берём из `GenerateOptions.sessionId`, а не из догадок. Один таймер на Session; повторный
+  ingest перевзводит его, второй чат получает свой.
+- Отправка — только штатный `ctx.get('sessionController').prompt({ mode: 'queue', content: [text] })`.
+  Не писать в лог сессии вручную и не создавать задачи планировщика.
+- Включение по умолчанию `false`; задержка 5–15 с (по умолчанию 10); текст по умолчанию «продолжи».
+  Выключенный переключатель только показывает лимит и ничего не отправляет.
+- Сбой отправки фиксируется в состоянии страницы; повторно не пытаться. `dispose()` снимает таймеры.
 
 ## Инварианты
 

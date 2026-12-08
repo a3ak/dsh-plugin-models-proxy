@@ -7,7 +7,7 @@
  * request resends the complete conversation as `input` items instead of
  * replaying native response identities.
  */
-import { LlmAdapter, attributionHeaders, requestImageHandleText, offloadedImageText } from '@deepseek-ai/dsh-llm'
+import { LlmAdapter, LlmError, attributionHeaders, requestImageHandleText, offloadedImageText } from '@deepseek-ai/dsh-llm'
 import { prepareChatGptImages } from './chatgpt-images.js'
 import { providerSettings, proxySettingsFor } from '../config.js'
 import { abortedOr, httpError } from '../messages.js'
@@ -43,6 +43,7 @@ export class ChatGptAdapter extends LlmAdapter {
     this.config = dependencies.config
     this.auth = dependencies.auth
     this.transport = dependencies.transport
+    this.autoResume = dependencies.autoResume
   }
 
   providerInfo(provider) {
@@ -93,6 +94,12 @@ export class ChatGptAdapter extends LlmAdapter {
     }
     if (!response.ok) {
       const text = await response.text().catch(() => '')
+      const limit = this.autoResume?.ingest(options.sessionId, text)
+      if (limit !== undefined) {
+        throw new LlmError(this.autoResume.describe(limit.limit, limit.scheduledAt), 'RATE_LIMIT', {
+          status: response.status,
+        })
+      }
       throw httpError(LABEL, response, text)
     }
 
