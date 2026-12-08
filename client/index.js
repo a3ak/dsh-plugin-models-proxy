@@ -26,6 +26,14 @@ window.__ModuleLoader__.load({
       language: 'Plugin page language',
       languageAuto: 'DSH language',
       languageFailed: 'The page language could not be saved',
+      networkTitle: 'Network',
+      networkHint: 'Route and proxy for ChatGPT requests.',
+      connectionTitle: 'Connection',
+      connectionHint: 'Last proxy check for this route.',
+      connectionUntested: 'Not checked',
+      httpProxies: 'HTTP and HTTPS proxies',
+      secretsLocal: 'Credentials stay in DSH',
+      advancedTitle: 'Advanced settings',
       notSignedIn: 'Not signed in',
       routeInactive: 'Route is not active',
       loading: 'Loading settings…',
@@ -124,6 +132,14 @@ window.__ModuleLoader__.load({
       language: 'Язык страницы плагина',
       languageAuto: 'Как в DSH',
       languageFailed: 'Не удалось сохранить язык страницы',
+      networkTitle: 'Сеть',
+      networkHint: 'Маршрут и прокси для запросов ChatGPT.',
+      connectionTitle: 'Подключение',
+      connectionHint: 'Последняя проверка прокси для этого маршрута.',
+      connectionUntested: 'Не проверено',
+      httpProxies: 'Поддерживаются HTTP(S)-прокси',
+      secretsLocal: 'Учётные данные хранятся в DSH',
+      advancedTitle: 'Дополнительные настройки',
       notSignedIn: 'Вход не выполнен',
       routeInactive: 'Маршрут неактивен',
       loading: 'Загрузка настроек…',
@@ -218,66 +234,141 @@ window.__ModuleLoader__.load({
 
     /** Stylesheet for the page; colours inherit the harness theme. */
     const CSS = `
-.om-page { display: flex; flex-direction: column; gap: 16px; max-width: 780px; padding: 4px 0 24px;
+.om-page { display: flex; flex-direction: column; gap: 18px; max-width: 980px; padding: 4px 0 28px;
   color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.5; }
-.om-intro { margin: 0; color: var(--dsw-alias-label-secondary); }
-.om-card { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
-  background: var(--dsw-alias-bg-layer-1); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
-.om-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.om-card-title { margin: 0; font-size: 14px; font-weight: 600; }
-.om-status { display: inline-flex; align-items: center; color: var(--dsw-alias-label-secondary); }
-.om-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+
+.om-head { display: flex; align-items: flex-start; gap: 14px; }
+.om-logo { flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-brand-primary); }
+.om-head-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.om-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.om-intro { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12.5px; max-width: 72ch; }
+.om-head-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+.om-stack { display: flex; flex-direction: column; gap: 18px; }
+.om-panel { border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.om-panel-head { display: flex; align-items: flex-start; gap: 12px; }
+.om-panel-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.om-panel-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); }
+.om-card-title { margin: 0; font-size: 15px; font-weight: 650; }
+.om-panel-sub { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+
+.om-account { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.om-account-meta { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.om-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 550; }
+.om-pill-ok { color: var(--dsw-alias-state-success-primary); }
+.om-pill-warn { color: var(--dsw-alias-state-warn-primary); }
+.om-pill-error { color: var(--dsw-alias-state-error-primary); }
+.om-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--dsw-alias-state-idle-primary); }
 .om-dot-ok { background: var(--dsw-alias-state-success-primary); }
 .om-dot-warn { background: var(--dsw-alias-state-warn-primary); }
+.om-status { display: inline-flex; align-items: center; color: var(--dsw-alias-label-secondary); }
 .om-status-ok { color: var(--dsw-alias-state-success-primary); }
 .om-status-warn { color: var(--dsw-alias-state-warn-primary); }
 .om-spacer { flex: 1; }
+
+.om-cols { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+@media (max-width: 780px) { .om-cols { grid-template-columns: minmax(0, 1fr); } }
+
 .om-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .om-row > .om-input { flex: 1 1 220px; width: auto; min-width: 0; }
-.om-btn { appearance: none; display: inline-flex; align-items: center; border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 7px; background: var(--dsw-alias-bg-layer-2); color: inherit; font: inherit; padding: 5px 12px;
-  cursor: pointer; text-decoration: none; }
+.om-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.om-field { display: flex; flex-direction: column; gap: 6px; }
+.om-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.om-hint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.om-value { margin: 2px 0 0; }
+
+.om-input, .om-select, .om-textarea { font: inherit; color: inherit; background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 8px 11px; width: 100%;
+  box-sizing: border-box; }
+.om-input:hover, .om-select:hover, .om-textarea:hover { border-color: var(--dsw-alias-border-l3); }
+.om-input:focus, .om-select:focus, .om-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px; border-color: transparent; }
+.om-textarea { resize: vertical; min-height: 64px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.om-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-2);
+  color: inherit; font: inherit; font-weight: 550; padding: 7px 14px; cursor: pointer; text-decoration: none; }
 .om-btn:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); }
 .om-btn:disabled { opacity: .55; cursor: default; }
-.om-btn-primary { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); font-weight: 550; }
+.om-btn-primary { background: var(--dsw-alias-button-primary-fill); border-color: transparent;
+  color: var(--dsw-alias-label-on-color); }
+.om-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); border-color: transparent; }
 .om-btn-danger { color: var(--dsw-alias-state-error-primary); }
-.om-btn-sm { padding: 3px 9px; font-size: 12px; }
-.om-field { display: flex; flex-direction: column; gap: 5px; }
-.om-label { font-weight: 550; }
-.om-value { margin: 2px 0 0; }
-.om-subcard { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 12px; margin-top: 4px;
-  display: flex; flex-direction: column; gap: 8px; }
-.om-subcard-title { margin: 0; font-size: 14px; }
-.om-input, .om-select, .om-textarea { font: inherit; color: inherit; background: var(--dsw-alias-bg-base);
-  border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; padding: 6px 9px; width: 100%; box-sizing: border-box; }
-.om-input:focus, .om-select:focus, .om-textarea:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
-.om-textarea { resize: vertical; min-height: 62px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.om-hint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.om-details { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 10px; }
-.om-summary { cursor: pointer; color: var(--dsw-alias-label-secondary); font-weight: 550; }
-.om-details[open] .om-summary { margin-bottom: 12px; }
-.om-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.om-notice { margin: 0; padding: 7px 10px; border-radius: 7px; background: var(--dsw-alias-bg-layer-2); }
+.om-btn-sm { padding: 4px 10px; font-size: 12px; }
+.om-actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.om-switch-row { display: inline-flex; align-items: center; gap: 9px; color: var(--dsw-alias-label-secondary);
+  font-size: 12px; }
+.om-switch { position: relative; width: 38px; height: 22px; flex: none; display: inline-block; }
+.om-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.om-switch-track { position: absolute; inset: 0; border-radius: 999px; background: var(--dsw-alias-border-l3);
+  transition: background .15s ease; pointer-events: none; }
+.om-switch-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--dsw-alias-label-on-color); transition: transform .15s ease; }
+.om-switch input:checked + .om-switch-track { background: var(--dsw-alias-button-primary-fill); }
+.om-switch input:checked + .om-switch-track::after { transform: translateX(16px); }
+.om-switch input:focus-visible + .om-switch-track { outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px; }
+.om-switch input:disabled { cursor: default; }
+
+.om-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.om-tile { background: var(--dsw-alias-bg-layer-2); border-radius: 12px; padding: 13px 15px;
+  display: flex; flex-direction: column; gap: 3px; }
+.om-tile-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+.om-tile-value { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+
+.om-banner { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); }
+.om-banner-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center;
+  color: var(--dsw-alias-state-warn-primary); }
+.om-banner-text { display: flex; flex-direction: column; gap: 2px; }
+.om-banner-title { font-weight: 600; }
+.om-banner-sub { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+
+.om-check { display: flex; align-items: center; gap: 7px; }
+.om-check input { width: auto; }
+.om-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.om-check-item { display: flex; align-items: flex-start; gap: 8px; color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px; }
+.om-check-mark { color: var(--dsw-alias-brand-primary); font-weight: 700; }
+
+.om-notice { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2); }
 .om-notice > p { margin: 0; }
-.om-signin { display: flex; flex-direction: column; gap: 8px; }
+.om-signin { display: flex; flex-direction: column; gap: 10px; }
 .om-signin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .om-redirect { margin-top: 2px; }
 .om-callback { margin-top: 2px; }
-.om-code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
 .om-error { color: var(--dsw-alias-state-error-primary); }
 .om-success { color: var(--dsw-alias-state-success-primary); }
 .om-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-.om-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+.om-code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
   background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 7px; padding: 5px 8px; overflow-wrap: anywhere; }
+  border-radius: 8px; padding: 5px 8px; }
 .om-link { color: var(--dsw-alias-brand-primary); }
 .om-actions { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 0; background: linear-gradient(to top, var(--dsw-alias-bg-base) 70%, transparent); }
-.om-check { display: flex; align-items: center; gap: 7px; }
-.om-check input { width: auto; }
+  padding: 12px 0; background: linear-gradient(to top, var(--dsw-alias-bg-base) 70%, transparent); }
+
+.om-adv { border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px; background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden; }
+.om-adv > summary { cursor: pointer; padding: 15px 18px; font-weight: 600; list-style: none; display: flex;
+  align-items: center; gap: 8px; }
+.om-adv > summary::-webkit-details-marker { display: none; }
+.om-adv > summary::after { content: '›'; margin-left: auto; color: var(--dsw-alias-label-secondary);
+  transition: transform .15s ease; }
+.om-adv[open] > summary::after { transform: rotate(90deg); }
+.om-adv[open] > summary { border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.om-adv-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+
 .om-lang-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.om-lang-label { color: var(--dsw-alias-label-secondary); }
+.om-lang-label { color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .om-lang-select { width: auto; min-width: 150px; }
 .om-lang-error { margin: 0; font-size: 12px; }
 .om-test { margin: 0; font-size: 12px; }
@@ -563,10 +654,53 @@ window.__ModuleLoader__.load({
           : null)
     }
 
-    /** One provider card: status, sign-in actions, outbound route, and settings. */
+    /** One stroked icon used by section headings. */
+    function SvgIcon(...children) {
+      return h('svg', {
+        width: 18,
+        height: 18,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.7,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+      }, ...children)
+    }
+
+    function ChatIcon() {
+      return SvgIcon(
+        h('path', { d: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l-2 2v-5.5A8.5 8.5 0 1 1 21 11.5Z' }),
+        h('path', { d: 'M8 10h8M8 14h5' }))
+    }
+
+    function GlobeIcon() {
+      return SvgIcon(
+        h('circle', { cx: 12, cy: 12, r: 9 }),
+        h('path', { d: 'M3 12h18' }),
+        h('path', { d: 'M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z' }))
+    }
+
+    function LinkIcon() {
+      return SvgIcon(
+        h('path', { d: 'M10.5 13.5a4 4 0 0 0 5.7 0l2-2a4 4 0 0 0-5.7-5.7l-1 1' }),
+        h('path', { d: 'M13.5 10.5a4 4 0 0 0-5.7 0l-2 2a4 4 0 0 0 5.7 5.7l1-1' }))
+    }
+
+    function ClockIcon() {
+      return SvgIcon(h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 7v5l3 2' }))
+    }
+
+    function PauseIcon() {
+      return SvgIcon(
+        h('rect', { x: 8.5, y: 7, width: 2.4, height: 10, rx: 1.2, fill: 'currentColor', stroke: 'none' }),
+        h('rect', { x: 13.1, y: 7, width: 2.4, height: 10, rx: 1.2, fill: 'currentColor', stroke: 'none' }))
+    }
+
+    /** One provider card: account status, actions, network route, and limits. */
     function ProviderCard(props) {
       const { provider, draft, entry, auth, t, busy, callbackUrl, proxyResult, disabled, error, copyState } = props
-      const title = t('chatgptName')
       const update = (field, value) => props.onChange(field, value)
       const signedIn = auth?.signedIn === true
       const expired = signedIn && auth.expired === true
@@ -574,267 +708,309 @@ window.__ModuleLoader__.load({
       const working = busy !== null
       const needsClientId = entry.clientId.trim() === ''
       const detailsRef = React.useRef(null)
-      // The coloured dot carries the state; the text stays label-coloured for contrast.
-      const statusClass = 'om-status'
-      const dotClass = expired ? 'om-dot om-dot-warn' : signedIn ? 'om-dot om-dot-ok' : 'om-dot'
-      return h('section', { className: 'om-card' },
-        h('div', { className: 'om-card-head' },
-          h('h3', { className: 'om-card-title' }, title),
-          h('span', { className: statusClass },
-            h('span', { className: dotClass, 'aria-hidden': true }),
-            signedIn
-              ? `${expired ? t('expired') : t('signedIn')}${auth.email ? ` · ${auth.email}` : ''}`
-                + `${auth.expiresAt ? ` · ${t('expires')} ${formatTime(auth.expiresAt)}` : ''}`
-              : t('notSignedIn')),
-          auth.active === false ? h('span', { className: 'om-status om-status-warn' }, t('routeInactive')) : null,
-          h('span', { className: 'om-spacer' }),
-          h('label', { className: 'om-check' },
-            h('input', {
-              type: 'checkbox',
-              checked: entry.enabled,
-              disabled,
-              onChange: event => update('enabled', event.target.checked),
-            }),
-            t('enabled'))),
-        entry.enabled ? null : h('p', { className: 'om-hint' }, t('enabledHint')),
-        error ? h('p', { className: 'om-notice om-error', role: 'alert' }, error) : null,
-        auth?.refreshError
-          ? h('p', { className: 'om-hint om-status-warn' }, `${t('autoRefreshFailed')}: ${auth.refreshError}`)
-          : null,
-        auth?.notice
-          ? h('p', { className: 'om-hint om-status-warn' }, auth.notice)
-          : null,
-        (entry.proxyMode === 'custom' || entry.proxyMode === 'global') && entry.proxyUrl.trim() === ''
-          ? h('p', { className: 'om-hint om-status-warn' }, t('proxyUrlMissing'))
-          : null,
-        h('div', { className: 'om-row' },
-          h('button', {
-            type: 'button',
-            className: 'om-btn om-btn-primary',
-            disabled: working || disabled || pending !== null,
-            onClick: () => {
-              if (needsClientId) {
-                // Reveal the field that blocks sign-in instead of doing nothing.
-                if (detailsRef.current !== null) detailsRef.current.open = true
-                return
-              }
-              props.onSignIn(provider)
-            },
-          }, expired ? t('signInAgain') : t('signIn')),
-          h('button', {
-            type: 'button',
-            className: 'om-btn',
-            disabled: working || disabled || !signedIn || auth?.hasRefreshToken === false,
-            onClick: () => props.onRefresh(provider),
-          }, t('refreshToken')),
-          h('button', {
-            type: 'button',
-            className: 'om-btn om-btn-danger',
-            disabled: working || disabled || !signedIn,
-            onClick: () => props.onSignOut(provider),
-          }, t('signOut'))),
-        needsClientId ? h('p', { className: 'om-hint om-status-warn' }, t('clientIdMissingHint')) : null,
-        pending === null ? null : h('div', { className: 'om-notice om-signin' },
-          h('div', { className: 'om-row om-signin-head' },
-            h('span', null, t('waiting')),
+      const modeLabel = {
+        global: t('proxyGlobal'),
+        environment: t('proxyEnvironment'),
+        direct: t('proxyDirect'),
+        custom: t('proxyCustom'),
+      }[entry.proxyMode] ?? entry.proxyMode
+      const proxyPill = proxyResult === undefined || proxyResult === null
+        ? { className: 'om-pill', label: t('connectionUntested') }
+        : proxyResult.ok
+          ? { className: 'om-pill om-pill-ok', label: t('proxyOk') }
+          : { className: 'om-pill om-pill-error', label: t('proxyFailed') }
+      const checkItem = label => h('li', { className: 'om-check-item' },
+        h('span', { className: 'om-check-mark', 'aria-hidden': true }, '✓'),
+        h('span', null, label))
+      return h('div', { className: 'om-stack' },
+        h('section', { className: 'om-panel' },
+          h('div', { className: 'om-account' },
+            h('span', { className: expired ? 'om-pill om-pill-warn' : signedIn ? 'om-pill om-pill-ok' : 'om-pill' },
+              h('span', {
+                className: expired ? 'om-dot om-dot-warn' : signedIn ? 'om-dot om-dot-ok' : 'om-dot',
+                'aria-hidden': true,
+              }),
+              signedIn ? (expired ? t('expired') : t('signedIn')) : t('notSignedIn')),
+            auth.email ? h('span', { className: 'om-account-meta' }, auth.email) : null,
+            auth.expiresAt
+              ? h('span', { className: 'om-account-meta' }, `${t('expires')} ${formatTime(auth.expiresAt)}`)
+              : null,
+            auth.active === false ? h('span', { className: 'om-pill om-pill-warn' }, t('routeInactive')) : null,
             h('span', { className: 'om-spacer' }),
+            h('label', { className: 'om-switch-row' },
+              t('enabled'),
+              h('span', { className: 'om-switch' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: entry.enabled,
+                  disabled,
+                  onChange: event => update('enabled', event.target.checked),
+                }),
+                h('span', { className: 'om-switch-track', 'aria-hidden': true })))),
+          entry.enabled ? null : h('p', { className: 'om-hint' }, t('enabledHint')),
+          error ? h('p', { className: 'om-notice om-error', role: 'alert' }, error) : null,
+          auth?.refreshError
+            ? h('p', { className: 'om-hint om-status-warn' }, `${t('autoRefreshFailed')}: ${auth.refreshError}`)
+            : null,
+          auth?.notice ? h('p', { className: 'om-hint om-status-warn' }, auth.notice) : null,
+          (entry.proxyMode === 'custom' || entry.proxyMode === 'global') && entry.proxyUrl.trim() === ''
+            ? h('p', { className: 'om-hint om-status-warn' }, t('proxyUrlMissing'))
+            : null,
+          h('div', { className: 'om-actions-row' },
             h('button', {
               type: 'button',
-              className: 'om-btn om-btn-sm',
-              disabled: working,
-              onClick: () => props.onCancelSignIn(provider),
-            }, t('cancel'))),
-          pending.authUrl
-            ? h('div', { className: 'om-signin-actions' },
-              h('a', {
-                className: 'om-btn om-btn-sm',
-                href: pending.authUrl,
-                target: '_blank',
-                rel: 'noreferrer noopener',
-              }, t('openSignIn')),
+              className: 'om-btn om-btn-primary',
+              disabled: working || disabled || pending !== null,
+              onClick: () => {
+                if (needsClientId) {
+                  // Reveal the field that blocks sign-in instead of doing nothing.
+                  if (detailsRef.current !== null) detailsRef.current.open = true
+                  return
+                }
+                props.onSignIn(provider)
+              },
+            }, expired ? t('signInAgain') : t('signIn')),
+            h('button', {
+              type: 'button',
+              className: 'om-btn',
+              disabled: working || disabled || !signedIn || auth?.hasRefreshToken === false,
+              onClick: () => props.onRefresh(provider),
+            }, t('refreshToken')),
+            h('button', {
+              type: 'button',
+              className: 'om-btn om-btn-danger',
+              disabled: working || disabled || !signedIn,
+              onClick: () => props.onSignOut(provider),
+            }, t('signOut'))),
+          needsClientId ? h('p', { className: 'om-hint om-status-warn' }, t('clientIdMissingHint')) : null,
+          pending === null ? null : h('div', { className: 'om-notice om-signin' },
+            h('div', { className: 'om-row om-signin-head' },
+              h('span', null, t('waiting')),
+              h('span', { className: 'om-spacer' }),
               h('button', {
                 type: 'button',
                 className: 'om-btn om-btn-sm',
                 disabled: working,
-                onClick: () => props.onCopy(provider, pending.authUrl),
-              }, copyState === 'copied' ? t('copied') : copyState === 'failed' ? t('copyFailed') : t('copy')))
-            : null,
-          h('p', { className: 'om-hint' }, t('signInHint')),
-          pending.warning ? h('p', { className: 'om-test om-status-warn' }, pending.warning) : null,
-          pending.redirectUri
-            ? h('p', { className: 'om-hint om-redirect' },
-              `${t('redirectUri')}: `, h('span', { className: 'om-code' }, pending.redirectUri))
-            : null,
-          h('div', { className: 'om-row om-callback' },
-            h('input', {
-              className: 'om-input',
-              type: 'text',
-              'aria-label': t('pasteCallback'),
-              placeholder: t('pasteCallback'),
-              value: callbackUrl ?? '',
-              disabled: working,
-              autoComplete: 'off',
-              spellCheck: false,
-              onChange: event => props.onCallbackUrl(event.target.value),
-              onKeyDown: (event) => {
-                if (event.key === 'Enter' && (callbackUrl ?? '').trim() !== '') props.onComplete(provider)
-              },
+                onClick: () => props.onCancelSignIn(provider),
+              }, t('cancel'))),
+            pending.authUrl
+              ? h('div', { className: 'om-signin-actions' },
+                h('a', {
+                  className: 'om-btn om-btn-sm',
+                  href: pending.authUrl,
+                  target: '_blank',
+                  rel: 'noreferrer noopener',
+                }, t('openSignIn')),
+                h('button', {
+                  type: 'button',
+                  className: 'om-btn om-btn-sm',
+                  disabled: working,
+                  onClick: () => props.onCopy(provider, pending.authUrl),
+                }, copyState === 'copied' ? t('copied') : copyState === 'failed' ? t('copyFailed') : t('copy')))
+              : null,
+            h('p', { className: 'om-hint' }, t('signInHint')),
+            pending.warning ? h('p', { className: 'om-test om-status-warn' }, pending.warning) : null,
+            pending.redirectUri
+              ? h('p', { className: 'om-hint om-redirect' },
+                `${t('redirectUri')}: `, h('span', { className: 'om-code' }, pending.redirectUri))
+              : null,
+            h('div', { className: 'om-row om-callback' },
+              h('input', {
+                className: 'om-input',
+                type: 'text',
+                'aria-label': t('pasteCallback'),
+                placeholder: t('pasteCallback'),
+                value: callbackUrl ?? '',
+                disabled: working,
+                autoComplete: 'off',
+                spellCheck: false,
+                onChange: event => props.onCallbackUrl(event.target.value),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter' && (callbackUrl ?? '').trim() !== '') props.onComplete(provider)
+                },
+              }),
+              h('button', {
+                type: 'button',
+                className: 'om-btn',
+                disabled: working || (callbackUrl ?? '').trim() === '',
+                onClick: () => props.onComplete(provider),
+              }, t('complete'))))),
+        h('div', { className: 'om-cols' },
+          h('section', { className: 'om-panel' },
+            h('div', { className: 'om-panel-head' },
+              h('span', { className: 'om-panel-icon', 'aria-hidden': true }, GlobeIcon()),
+              h('div', { className: 'om-panel-head-text' },
+                h('h3', { className: 'om-card-title' }, t('networkTitle')),
+                h('p', { className: 'om-panel-sub' }, t('networkHint')))),
+            h(SelectField, {
+              label: t('proxyMode'),
+              value: entry.proxyMode,
+              disabled,
+              options: [
+                { value: 'global', label: t('proxyGlobal') },
+                { value: 'environment', label: t('proxyEnvironment') },
+                { value: 'direct', label: t('proxyDirect') },
+                { value: 'custom', label: t('proxyCustom') },
+              ],
+              onChange: value => update('proxyMode', value),
             }),
-            h('button', {
-              type: 'button',
-              className: 'om-btn',
-              disabled: working || (callbackUrl ?? '').trim() === '',
-              onClick: () => props.onComplete(provider),
-            }, t('complete')))),
-        h('div', { className: 'om-grid' },
-          h(SelectField, {
-            label: t('proxyMode'),
-            value: entry.proxyMode,
-            disabled,
-            options: [
-              { value: 'global', label: t('proxyGlobal') },
-              { value: 'environment', label: t('proxyEnvironment') },
-              { value: 'direct', label: t('proxyDirect') },
-              { value: 'custom', label: t('proxyCustom') },
-            ],
-            onChange: value => update('proxyMode', value),
-          }),
-          entry.proxyMode === 'custom'
-            ? h(TextField, {
-              label: t('proxyUrl'),
-              value: entry.proxyUrl,
-              placeholder: 'http://127.0.0.1:8080',
+            entry.proxyMode === 'custom'
+              ? h('div', { className: 'om-grid' },
+                h(TextField, {
+                  label: t('proxyUrl'),
+                  value: entry.proxyUrl,
+                  placeholder: 'http://127.0.0.1:8080',
+                  disabled,
+                  onChange: value => update('proxyUrl', value),
+                }),
+                h(TextField, {
+                  label: t('proxyUsername'),
+                  value: entry.proxyUsername,
+                  disabled,
+                  onChange: value => update('proxyUsername', value),
+                }))
+              : null,
+            entry.proxyMode === 'global'
+              ? h('p', { className: 'om-hint' }, t('proxyGlobalStoredHint'))
+              : null,
+            entry.proxyMode === 'custom'
+              ? h(SecretField, {
+                label: t('proxyPassword'),
+                hint: props.proxyPasswordStored ? t('proxyPasswordSet') : t('proxyPasswordHint'),
+                value: draft.secrets[proxyPasswordName(provider)],
+                stored: props.proxyPasswordStored,
+                clear: draft.clear[proxyPasswordName(provider)],
+                clearLabel: t('proxyPasswordClear'),
+                showLabel: t('show'),
+                hideLabel: t('hide'),
+                disabled,
+                onChange: value => props.onSecret(proxyPasswordName(provider), value),
+                onClear: value => props.onSecretClear(proxyPasswordName(provider), value),
+              })
+              : null,
+            h('div', { className: 'om-row' },
+              h('button', {
+                type: 'button',
+                className: 'om-btn',
+                disabled: working || disabled,
+                onClick: () => props.onTestProxy(provider),
+              }, busy === `test:${provider}` ? t('testing') : t('testProxy')),
+              proxyResult === undefined || proxyResult === null
+                ? null
+                : h('span', { className: proxyResult.ok ? 'om-test om-success' : 'om-test om-error' },
+                  proxyResult.ok
+                    ? `${t('latency')} ${proxyResult.latencyMs} ms · HTTP ${proxyResult.status}`
+                    : `${proxyResult.status ? `HTTP ${proxyResult.status}` : proxyResult.route}`
+                      + `${proxyResult.error ? `: ${proxyResult.error}` : ''}`))),
+          h('aside', { className: 'om-panel' },
+            h('div', { className: 'om-panel-head' },
+              h('span', { className: 'om-panel-icon', 'aria-hidden': true }, LinkIcon()),
+              h('div', { className: 'om-panel-head-text' },
+                h('h3', { className: 'om-card-title' }, t('connectionTitle')),
+                h('p', { className: 'om-panel-sub' }, t('connectionHint')))),
+            h('span', { className: proxyPill.className }, proxyPill.label),
+            h('ul', { className: 'om-checks' },
+              checkItem(`${t('proxyMode')}: ${modeLabel}`),
+              checkItem(t('httpProxies')),
+              checkItem(t('secretsLocal'))))),
+        h(LimitsSection, {
+          limits: props.limits,
+          tick: props.tick,
+          draft,
+          t,
+          disabled,
+          busy,
+          onAutoResume: props.onAutoResume,
+          onCancelAutoResume: props.onCancelAutoResume,
+        }),
+        h('details', { className: 'om-adv', ref: detailsRef },
+          h('summary', null, t('advancedTitle')),
+          h('div', { className: 'om-adv-body' },
+            h('div', { className: 'om-grid' },
+              h(TextField, {
+                label: t('clientId'),
+                hint: t('clientIdHint'),
+                value: entry.clientId,
+                disabled,
+                onChange: value => update('clientId', value),
+              }),
+              h(TextField, {
+                label: t('apiBaseUrl'),
+                value: entry.apiBaseUrl,
+                disabled,
+                onChange: value => update('apiBaseUrl', value),
+              }),
+              h(TextField, {
+                label: t('callbackPort'),
+                hint: t('callbackPortHint'),
+                type: 'number',
+                value: entry.callbackPort,
+                disabled,
+                onChange: value => update('callbackPort', value),
+              })),
+            h('div', { className: 'om-field' },
+              h('span', { className: 'om-label' }, t('redirectUri')),
+              h('span', { className: 'om-code' }, props.redirectUri),
+              h('p', { className: 'om-hint' }, t('redirectUriHint'))),
+            h(TextAreaField, {
+              label: t('models'),
+              hint: Array.isArray(auth.advertised) && auth.advertised.length > 0
+                ? `${t('modelsHint')} · ${t('advertised')}: ${auth.advertised.join(', ')}`
+                : t('modelsHint'),
+              value: entry.models,
               disabled,
-              onChange: value => update('proxyUrl', value),
-            })
-            : null,
-          entry.proxyMode === 'custom'
-            ? h(TextField, {
-              label: t('proxyUsername'),
-              value: entry.proxyUsername,
-              disabled,
-              onChange: value => update('proxyUsername', value),
-            })
-            : null,
-          entry.proxyMode === 'global'
-            ? h('p', { className: 'om-hint' }, t('proxyGlobalStoredHint'))
-            : null),
-        entry.proxyMode === 'custom'
-          ? h(SecretField, {
-            label: t('proxyPassword'),
-            hint: props.proxyPasswordStored ? t('proxyPasswordSet') : t('proxyPasswordHint'),
-            value: draft.secrets[proxyPasswordName(provider)],
-            stored: props.proxyPasswordStored,
-            clear: draft.clear[proxyPasswordName(provider)],
-            clearLabel: t('proxyPasswordClear'),
-            showLabel: t('show'),
-            hideLabel: t('hide'),
-            disabled,
-            onChange: value => props.onSecret(proxyPasswordName(provider), value),
-            onClear: value => props.onSecretClear(proxyPasswordName(provider), value),
-          })
-          : null,
-        h('div', { className: 'om-row' },
-          h('button', {
-            type: 'button',
-            className: 'om-btn om-btn-sm',
-            disabled: working || disabled,
-            onClick: () => props.onTestProxy(provider),
-          }, busy === `test:${provider}` ? t('testing') : t('testProxy')),
-          proxyResult === undefined || proxyResult === null
-            ? null
-            : h('span', { className: proxyResult.ok ? 'om-test om-success' : 'om-test om-error' },
-              proxyResult.ok
-                ? `${t('proxyOk')} · ${proxyResult.route} · HTTP ${proxyResult.status} · ${t('latency')} ${proxyResult.latencyMs} ms`
-                : `${t('proxyFailed')} · ${proxyResult.route}`
-                  + `${proxyResult.status ? ` (HTTP ${proxyResult.status})` : ''}`
-                  + `${proxyResult.error ? `: ${proxyResult.error}` : ''}`)),
-        provider === 'chatgpt'
-          ? h(LimitsSection, {
-            limits: props.limits,
-            tick: props.tick,
-            draft,
-            t,
-            disabled,
-            busy,
-            onAutoResume: props.onAutoResume,
-            onCancelAutoResume: props.onCancelAutoResume,
-          })
-          : null,
-        h('details', { className: 'om-details', ref: detailsRef },
-          h('summary', { className: 'om-summary' }, t('settings')),
-          h('div', { className: 'om-grid' },
-            h(TextField, {
-              label: t('clientId'),
-              hint: t('clientIdHint'),
-              value: entry.clientId,
-              disabled,
-              onChange: value => update('clientId', value),
-            }),
-            h(TextField, {
-              label: t('apiBaseUrl'),
-              value: entry.apiBaseUrl,
-              disabled,
-              onChange: value => update('apiBaseUrl', value),
-            }),
-            h(TextField, {
-              label: t('callbackPort'),
-              hint: t('callbackPortHint'),
-              type: 'number',
-              value: entry.callbackPort,
-              disabled,
-              onChange: value => update('callbackPort', value),
-            })),
-          h('div', { className: 'om-field' },
-            h('span', { className: 'om-label' }, t('redirectUri')),
-            h('span', { className: 'om-code' }, props.redirectUri),
-            h('p', { className: 'om-hint' }, t('redirectUriHint'))),
-          h(TextAreaField, {
-            label: t('models'),
-            hint: Array.isArray(auth.advertised) && auth.advertised.length > 0
-              ? `${t('modelsHint')} · ${t('advertised')}: ${auth.advertised.join(', ')}`
-              : t('modelsHint'),
-            value: entry.models,
-            disabled,
-            onChange: value => update('models', value),
-          }),
-        ))
+              onChange: value => update('models', value),
+            }))))
     }
 
-    /** Limit facts and automation controls, rendered inside the ChatGPT card. */
+    /** Limit facts and the optional automatic continuation. */
     function LimitsSection(props) {
       const { limits, tick, draft, t, disabled, busy } = props
       const limit = limits?.last
       const pending = Array.isArray(limits?.pending) ? limits.pending : []
       const resetAt = limit?.resetsAt === undefined ? undefined : Date.parse(limit.resetsAt)
       const active = resetAt !== undefined && resetAt > tick
-      return h('div', { className: 'om-subcard' },
-        h('div', { className: 'om-card-head' },
-          h('h4', { className: 'om-subcard-title' }, t('limitsTitle'))),
-        h('p', { className: 'om-hint' }, t('limitsHint')),
+      const remaining = resetAt === undefined ? undefined : formatCountdown(resetAt - tick)
+      return h('section', { className: 'om-panel' },
+        h('div', { className: 'om-panel-head' },
+          h('span', { className: 'om-panel-icon', 'aria-hidden': true }, ClockIcon()),
+          h('div', { className: 'om-panel-head-text' },
+            h('h3', { className: 'om-card-title' }, t('limitsTitle')),
+            h('p', { className: 'om-panel-sub' }, t('limitsHint')))),
         limit === undefined
           ? h('p', { className: 'om-hint' }, t('limitsNone'))
-          : h('div', { className: 'om-grid' },
-            h('div', null,
-              h('span', { className: 'om-label' }, t('limitsPlan')),
-              h('p', { className: 'om-value' }, limit.planType ?? '—')),
-            h('div', null,
-              h('span', { className: 'om-label' }, t('limitsWindow')),
-              h('p', { className: 'om-value' }, limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
-            h('div', null,
-              h('span', { className: 'om-label' }, t('limitsReset')),
-              h('p', { className: 'om-value' },
-                resetAt === undefined
-                  ? '—'
-                  : `${formatTime(resetAt)} · ${t('limitsRemaining')} ${formatCountdown(resetAt - tick)}`))),
-        active ? h('p', { className: 'om-hint om-status-warn' }, t('limitsActive')) : null,
-        h('label', { className: 'om-check' },
-          h('input', {
-            type: 'checkbox',
-            checked: draft.autoResume.enabled,
-            disabled,
-            onChange: event => props.onAutoResume('enabled', event.target.checked),
-          }),
+          : h('div', { className: 'om-tiles' },
+            h('div', { className: 'om-tile' },
+              h('span', { className: 'om-tile-label' }, t('limitsPlan')),
+              h('span', { className: 'om-tile-value' }, limit.planType ?? '—')),
+            h('div', { className: 'om-tile' },
+              h('span', { className: 'om-tile-label' }, t('limitsWindow')),
+              h('span', { className: 'om-tile-value' },
+                limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
+            h('div', { className: 'om-tile' },
+              h('span', { className: 'om-tile-label' }, t('limitsReset')),
+              h('span', { className: 'om-tile-value' }, resetAt === undefined ? '—' : formatTime(resetAt)),
+              remaining === undefined
+                ? null
+                : h('span', { className: 'om-tile-label' }, `${t('limitsRemaining')} ${remaining}`))),
+        active
+          ? h('div', { className: 'om-banner' },
+            h('span', { className: 'om-banner-icon', 'aria-hidden': true }, PauseIcon()),
+            h('div', { className: 'om-banner-text' },
+              h('span', { className: 'om-banner-title' }, t('limitsActive')),
+              remaining === undefined
+                ? null
+                : h('span', { className: 'om-banner-sub' }, `${t('limitsRemaining')} ${remaining}`)))
+          : null,
+        h('label', { className: 'om-switch-row' },
+          h('span', { className: 'om-switch' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.autoResume.enabled,
+              disabled,
+              onChange: event => props.onAutoResume('enabled', event.target.checked),
+            }),
+            h('span', { className: 'om-switch-track', 'aria-hidden': true })),
           t('autoResume')),
         h('p', { className: 'om-hint' }, t('autoResumeHint')),
         h(TextField, {
@@ -1302,36 +1478,45 @@ window.__ModuleLoader__.load({
 
       const globalProxyStored = data.global?.secrets?.proxyPassword === true
       return h('div', { className: 'om-page' },
-        h('div', { className: 'om-lang-box' },
-          h('label', { className: 'om-check' },
-            h('span', { className: 'om-lang-label' }, t('language')),
-            h('select', {
-              className: 'om-select om-lang-select',
-              value: lang,
-              disabled: disabled || langSaving,
-              onChange: event => { void changeLanguage(event.target.value) },
-            },
-            h('option', { value: 'auto' }, t('languageAuto')),
-            h('option', { value: 'ru' }, 'Русский'),
-            h('option', { value: 'en' }, 'English'))),
-          langError === null
-            ? null
-            : h('p', { className: 'om-lang-error om-error', role: 'status' }, langError)),
-        h('p', { className: 'om-intro' }, t('intro')),
+        h('header', { className: 'om-head' },
+          h('span', { className: 'om-logo', 'aria-hidden': true }, ChatIcon()),
+          h('div', { className: 'om-head-text' },
+            h('h2', { className: 'om-title' }, t('chatgptName')),
+            h('p', { className: 'om-intro' }, t('intro'))),
+          h('div', { className: 'om-head-tools' },
+            h('label', { className: 'om-check' },
+              h('span', { className: 'om-lang-label' }, t('language')),
+              h('select', {
+                className: 'om-select om-lang-select',
+                value: lang,
+                disabled: disabled || langSaving,
+                onChange: event => { void changeLanguage(event.target.value) },
+              },
+              h('option', { value: 'auto' }, t('languageAuto')),
+              h('option', { value: 'ru' }, 'Русский'),
+              h('option', { value: 'en' }, 'English'))),
+            langError === null
+              ? null
+              : h('p', { className: 'om-lang-error om-error', role: 'status' }, langError))),
         loadError === null
           ? null
           : h('p', { className: 'om-notice om-error', role: 'status' }, `${t('loadFailed')}: ${loadError}`),
-        h('section', { className: 'om-card' },
-          h('div', { className: 'om-card-head' },
-            h('h3', { className: 'om-card-title' }, t('globalProxyTitle'))),
-          h('p', { className: 'om-hint' }, t('globalProxyHint')),
-          h('label', { className: 'om-check' },
-            h('input', {
-              type: 'checkbox',
-              checked: draft.global.enabled,
-              disabled,
-              onChange: event => updateGlobal('enabled', event.target.checked),
-            }),
+        providerCards,
+        h('section', { className: 'om-panel' },
+          h('div', { className: 'om-panel-head' },
+            h('span', { className: 'om-panel-icon', 'aria-hidden': true }, GlobeIcon()),
+            h('div', { className: 'om-panel-head-text' },
+              h('h3', { className: 'om-card-title' }, t('globalProxyTitle')),
+              h('p', { className: 'om-panel-sub' }, t('globalProxyHint')))),
+          h('label', { className: 'om-switch-row' },
+            h('span', { className: 'om-switch' },
+              h('input', {
+                type: 'checkbox',
+                checked: draft.global.enabled,
+                disabled,
+                onChange: event => updateGlobal('enabled', event.target.checked),
+              }),
+              h('span', { className: 'om-switch-track', 'aria-hidden': true })),
             t('globalProxyEnabled')),
           h('div', { className: 'om-grid' },
             h(TextField, {
@@ -1363,7 +1548,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'om-row' },
             h('button', {
               type: 'button',
-              className: 'om-btn om-btn-sm',
+              className: 'om-btn',
               disabled: disabled || draft.global.proxyUrl.trim() === '',
               onClick: () => { void testGlobalProxy() },
             }, busy === 'test-global' ? t('testing') : t('testProxy')),
@@ -1371,11 +1556,10 @@ window.__ModuleLoader__.load({
               ? null
               : h('span', { className: globalProxyResult.ok ? 'om-test om-success' : 'om-test om-error' },
                 globalProxyResult.ok
-                  ? `${t('proxyOk')} · ${globalProxyResult.route} · HTTP ${globalProxyResult.status} · ${t('latency')} ${globalProxyResult.latencyMs} ms`
+                  ? `${t('latency')} ${globalProxyResult.latencyMs} ms · HTTP ${globalProxyResult.status}`
                   : `${t('proxyFailed')}${globalProxyResult.route ? ` · ${globalProxyResult.route}` : ''}`
                     + `${globalProxyResult.status ? ` (HTTP ${globalProxyResult.status})` : ''}`
                     + `${globalProxyResult.error ? `: ${globalProxyResult.error}` : ''}`))),
-        providerCards,
         error === null ? null : h('p', { className: 'om-notice om-error', role: 'alert' }, error),
         notice === null ? null : h('p', { className: 'om-notice om-success', role: 'status' }, notice),
         h('div', { className: 'om-actions' },
