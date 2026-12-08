@@ -36,9 +36,10 @@
 - строгая защита от обхода прокси: если выбранный прокси не работает, запрос завершается ошибкой и не отправляется напрямую;
 - вход в ChatGPT через OAuth 2.0 + PKCE;
 - автоматическое обновление токена входа;
-- отображение лимита ChatGPT: план, окно, время сброса и обратный отсчёт;
+- остаток 5-часовой и недельной квоты ChatGPT из заголовков ответа, со временем сброса и обратным отсчётом;
 - по желанию — автоматическое продолжение того же чата после сброса лимита (задержка 5–15 с);
 - потоковые ответы и работа с инструментами DSH;
+- передача изображений в Codex, если выбранная модель поддерживает vision;
 - выбор уровня рассуждения: Off, Low, Medium, High или Extra high;
 - хранение паролей и токенов только в защищённом хранилище учётных данных DSH;
 - переключение языка страницы плагина (русский или английский) прямо в настройках;
@@ -138,7 +139,9 @@ git clone https://github.com/a3ak/dsh-plugin-models-proxy.git
 
 ### Лимиты ChatGPT и авто-продолжение
 
-Лимиты показываются прямо в карточке **ChatGPT** (отдельной карточки нет): план, длина окна, время сброса и обратный отсчёт. Данные берутся из фактического ответа ChatGPT, когда лимит подписки исчерпан. Заранее узнать остаток квоты нельзя: установленный SDK такого запроса не предоставляет, поэтому процент не выдумывается.
+Лимиты показываются прямо в карточке **ChatGPT** (отдельной карточки нет). После каждого ответа модели плагин читает заголовки Codex `x-codex-primary-*` и `x-codex-secondary-*` и обновляет две плашки: **5-часовой лимит** и **Недельный лимит**. На каждой видны остаток в процентах, полоса заполнения, время сброса и обратный отсчёт.
+
+Дополнительных запросов для этого не делается: данные приходят вместе с обычным обращением к модели, поэтому проценты настоящие, а не оценка. Пока в этом процессе DSH не было ни одного ответа, плашки сообщают, что данных ещё нет. План и длина окна дополнительно берутся из тела ответа 429, когда лимит исчерпан.
 
 Переключатель **Продолжать чат автоматически после сброса лимита** по умолчанию выключен. Настроек всего две: сам переключатель и слово продолжения (по умолчанию «продолжи»). Задержка не настраивается — это случайные 5–15 секунд после времени сброса. Когда лимит возвращается, плагин отправляет это слово в тот же чат. Продолжается только чат, упёршийся в лимит; у каждого чата один таймер, отменять все запланированные продолжения можно кнопкой в карточке.
 
@@ -192,9 +195,10 @@ You can proxy all supported DSH traffic or ChatGPT traffic only.
 - strict protection against proxy bypass: when the selected proxy is broken, the request fails instead of being sent directly;
 - ChatGPT sign-in with OAuth 2.0 + PKCE;
 - automatic sign-in token renewal;
-- ChatGPT limit display: plan, window, reset time, and a countdown;
+- 5-hour and weekly ChatGPT quota left, read from response headers, with reset time and a countdown;
 - optional automatic continuation of the same chat after the limit resets (5–15 s delay);
 - streaming responses and DSH tool support;
+- user images and tool screenshots sent to Codex for vision models;
 - native reasoning choices: Off, Low, Medium, High, and Extra high;
 - passwords and tokens stored only in DSH Credentials;
 - a page-language switch (Russian or English) inside the plugin settings;
@@ -294,7 +298,9 @@ The plugin renews the sign-in token before it expires. A **Refresh token** butto
 
 ### ChatGPT limits and auto-continue
 
-Limits appear inside the existing **ChatGPT** card (there is no separate card): plan, window length, reset time, and a countdown. The data comes from the actual ChatGPT response once the subscription limit is hit. The remaining quota cannot be known in advance: the installed SDK exposes no such query, so no percentage is invented.
+Limits appear inside the existing **ChatGPT** card (there is no separate card). After every model response the plugin reads the Codex headers `x-codex-primary-*` and `x-codex-secondary-*` and updates two cards: **5-hour limit** and **Weekly limit**. Each shows the quota left as a percentage, a progress bar, the reset time, and a countdown.
+
+No extra requests are made: the data arrives with a normal model call, so the percentages are reported values rather than estimates. Until this DSH process has seen a response, the cards say that data is not available yet. The plan and window length still come from the 429 body when the limit is exhausted.
 
 The **Continue the chat automatically after the limit resets** switch is off by default. There are only two settings: the switch and the continuation word (default `продолжи`). The delay is not configurable; it is a random 5–15 s after the reset time. When the limit is hit, the plugin sends that word into the same chat. Only the chat that hit the limit is continued; each chat has one timer, and a button in the card cancels every scheduled continuation.
 

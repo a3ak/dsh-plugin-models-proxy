@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Models proxy",
-    "description": "Set up a shared HTTP proxy for supported DSH requests or a separate proxy just for ChatGPT. If the selected proxy is unavailable, the request fails instead of connecting directly. To add the ChatGPT models available with your subscription to the DSH model list, select “Sign in” on the plugin page.",
+    "description": "Set up a shared HTTP proxy for supported DSH requests or a separate proxy just for ChatGPT. If the selected proxy is unavailable, the request fails instead of connecting directly. Sign in to ChatGPT to add subscription models, see the 5-hour and weekly quota left, and optionally continue the chat automatically after the limit resets.",
     "detail": "docs/DETAIL.md"
   }
 }
