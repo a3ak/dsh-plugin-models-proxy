@@ -20,6 +20,7 @@ import { ChatGptAdapter } from './host/adapters/chatgpt.js'
 import { OAuthManager } from './host/oauth.js'
 import { Transport } from './host/transport.js'
 import { GlobalProxyManager } from './host/global-proxy.js'
+import { RateLimitStore } from './host/rate-limits.js'
 
 export const name = 'models-proxy'
 export const inject = ['llm']
@@ -34,8 +35,9 @@ export function apply(ctx, config) {
   const transport = new Transport()
   const auth = new OAuthManager({ ctx, config, transport })
   const autoResume = new AutoResume({ ctx, values: () => snapshot(config) })
+  const rateLimits = new RateLimitStore()
   const adapters = {
-    chatgpt: new ChatGptAdapter({ config, auth, transport, autoResume }),
+    chatgpt: new ChatGptAdapter({ config, auth, transport, autoResume, rateLimits }),
   }
   const globalProxy = new GlobalProxyManager({
     ctx,
@@ -97,7 +99,7 @@ export function apply(ctx, config) {
 
   // The settings page talks to the Host through this same-origin API.
   ctx.inject(['webServer'], (child) => {
-    child.effect(() => registerApiRoutes(ctx, child.webServer, { auth, config, globalProxy, autoResume }), 'models-proxy: settings API')
+    child.effect(() => registerApiRoutes(ctx, child.webServer, { auth, config, globalProxy, autoResume, rateLimits }), 'models-proxy: settings API')
   })
 
   ctx.effect(() => () => {

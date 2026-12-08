@@ -145,6 +145,7 @@ async function stateOf(deps) {
   const base = publicState(deps)
   return {
     ...base,
+    rateLimits: deps.rateLimits?.snapshot() ?? null,
     global: {
       ...base.global,
       secrets: { proxyPassword: typeof secrets[GLOBAL_PROXY_PASSWORD_KEY] === 'string' },

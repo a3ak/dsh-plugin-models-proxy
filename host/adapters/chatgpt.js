@@ -44,6 +44,7 @@ export class ChatGptAdapter extends LlmAdapter {
     this.auth = dependencies.auth
     this.transport = dependencies.transport
     this.autoResume = dependencies.autoResume
+    this.rateLimits = dependencies.rateLimits
   }
 
   providerInfo(provider) {
@@ -92,6 +93,8 @@ export class ChatGptAdapter extends LlmAdapter {
     } catch (error) {
       throw abortedOr(error, options.signal, LABEL)
     }
+    // Quota headers ride every response, including the 429 that reports a limit.
+    this.rateLimits?.ingest(response.headers)
     if (!response.ok) {
       const text = await response.text().catch(() => '')
       const limit = this.autoResume?.ingest(options.sessionId, text)

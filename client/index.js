@@ -113,6 +113,11 @@ window.__ModuleLoader__.load({
       limitsWindow: 'Window',
       limitsReset: 'Resets',
       limitsRemaining: 'remaining',
+      quotaFiveHour: '5-hour limit',
+      quotaWeekly: 'Weekly limit',
+      quotaWindow: 'Limit window',
+      quotaReset: 'Resets in',
+      quotaNoData: 'Quota data arrives with the next model response.',
       limitsSession: 'Chat',
       autoResume: 'Continue the chat automatically after the limit resets',
       autoResumeHint: 'After the reset time plus a random 5–15 s delay, the plugin sends the instruction below into the same chat. Only the chat that hit the limit is continued.',
@@ -220,6 +225,11 @@ window.__ModuleLoader__.load({
       limitsWindow: 'Окно',
       limitsReset: 'Сброс',
       limitsRemaining: 'осталось',
+      quotaFiveHour: '5-часовой лимит',
+      quotaWeekly: 'Недельный лимит',
+      quotaWindow: 'Окно лимита',
+      quotaReset: 'Сброс через',
+      quotaNoData: 'Данные о квоте появятся после следующего ответа модели.',
       limitsSession: 'Чат',
       autoResume: 'Продолжать чат автоматически после сброса лимита',
       autoResumeHint: 'Через время сброса плюс случайные 5–15 секунд плагин отправит инструкцию ниже в тот же чат. Продолжается только чат, который упёрся в лимит.',
@@ -240,7 +250,7 @@ window.__ModuleLoader__.load({
 .om-head { display: flex; align-items: flex-start; gap: 14px; }
 .om-logo { flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
-  color: var(--dsw-alias-brand-primary); }
+  color: var(--dsw-alias-link); }
 .om-head-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .om-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
 .om-intro { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12.5px; max-width: 72ch; }
@@ -252,7 +262,7 @@ window.__ModuleLoader__.load({
 .om-panel-head { display: flex; align-items: flex-start; gap: 12px; }
 .om-panel-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .om-panel-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); }
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-link); }
 .om-card-title { margin: 0; font-size: 15px; font-weight: 650; }
 .om-panel-sub { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 
@@ -294,13 +304,20 @@ window.__ModuleLoader__.load({
 
 .om-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-2);
-  color: inherit; font: inherit; font-weight: 550; padding: 7px 14px; cursor: pointer; text-decoration: none; }
-.om-btn:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); }
+  color: var(--dsw-alias-label-primary); font: inherit; font-weight: 550; padding: 7px 14px;
+  cursor: pointer; text-decoration: none; }
+.om-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l3); }
 .om-btn:disabled { opacity: .55; cursor: default; }
-.om-btn-primary { background: var(--dsw-alias-button-primary-fill); border-color: transparent;
-  color: var(--dsw-alias-label-on-color); }
-.om-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); border-color: transparent; }
-.om-btn-danger { color: var(--dsw-alias-state-error-primary); }
+.om-btn-primary { color: var(--dsw-alias-link); font-weight: 600;
+  border-color: color-mix(in srgb, var(--dsw-alias-link) 35%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-link) 10%, var(--dsw-alias-bg-layer-2)); }
+.om-btn-primary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dsw-alias-link) 45%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-link) 15%, var(--dsw-alias-bg-layer-2)); }
+.om-btn-danger { color: var(--dsw-alias-label-primary); }
+.om-btn-danger:hover:not(:disabled) { color: var(--dsw-alias-state-error-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent); }
 .om-btn-sm { padding: 4px 10px; font-size: 12px; }
 .om-actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -312,7 +329,7 @@ window.__ModuleLoader__.load({
   transition: background .15s ease; pointer-events: none; }
 .om-switch-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
   border-radius: 50%; background: var(--dsw-alias-label-on-color); transition: transform .15s ease; }
-.om-switch input:checked + .om-switch-track { background: var(--dsw-alias-button-primary-fill); }
+.om-switch input:checked + .om-switch-track { background: var(--dsw-alias-link); }
 .om-switch input:checked + .om-switch-track::after { transform: translateX(16px); }
 .om-switch input:focus-visible + .om-switch-track { outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px; }
@@ -323,6 +340,26 @@ window.__ModuleLoader__.load({
   display: flex; flex-direction: column; gap: 3px; }
 .om-tile-label { font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
 .om-tile-value { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+
+.om-quotas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.om-quota { background: var(--dsw-alias-bg-layer-2); border-radius: 12px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px; }
+.om-quota-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.om-quota-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.om-quota-percent { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+.om-quota-ok .om-quota-percent { color: var(--dsw-alias-state-success-primary); }
+.om-quota-warn .om-quota-percent { color: var(--dsw-alias-state-warn-primary); }
+.om-quota-danger .om-quota-percent { color: var(--dsw-alias-state-error-primary); }
+.om-quota-bar { height: 5px; border-radius: 999px; overflow: hidden; background: var(--dsw-alias-border-l1); }
+.om-quota-fill { display: block; height: 100%; border-radius: 999px; }
+.om-quota-ok .om-quota-fill { background: var(--dsw-alias-state-success-primary); }
+.om-quota-warn .om-quota-fill { background: var(--dsw-alias-state-warn-primary); }
+.om-quota-danger .om-quota-fill { background: var(--dsw-alias-state-error-primary); }
+.om-quota-meta { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.om-quota-reset-value { font-variant-numeric: tabular-nums; font-weight: 600;
+  color: var(--dsw-alias-label-primary); }
+.om-quota-reset-time { margin-left: auto; }
 
 .om-banner { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px;
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); }
@@ -556,7 +593,16 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Compact, language-neutral countdown such as `4h 21m` or `12s`. */
+    /** Clock-style countdown such as `03:24:00`. */
+    function formatClock(ms) {
+      const total = Math.max(0, Math.round(Number(ms) / 1000))
+      const hours = Math.floor(total / 3600)
+      const minutes = Math.floor((total % 3600) / 60)
+      const seconds = total % 60
+      return [hours, minutes, seconds].map(part => String(part).padStart(2, '0')).join(':')
+    }
+
+    /** Countdown such as `4h 21m` or `12s`. */
     function formatCountdown(ms) {
       const total = Math.max(0, Math.round(Number(ms) / 1000))
       const hours = Math.floor(total / 3600)
@@ -915,6 +961,7 @@ window.__ModuleLoader__.load({
               checkItem(t('secretsLocal'))))),
         h(LimitsSection, {
           limits: props.limits,
+          rateLimits: props.rateLimits,
           tick: props.tick,
           draft,
           t,
@@ -971,28 +1018,59 @@ window.__ModuleLoader__.load({
       const resetAt = limit?.resetsAt === undefined ? undefined : Date.parse(limit.resetsAt)
       const active = resetAt !== undefined && resetAt > tick
       const remaining = resetAt === undefined ? undefined : formatCountdown(resetAt - tick)
+      const quota = props.rateLimits ?? null
+      const windows = [
+        quota?.primary === undefined ? null : { key: 'primary', data: quota.primary },
+        quota?.secondary === undefined ? null : { key: 'secondary', data: quota.secondary },
+      ].filter(Boolean)
+      const quotaLabel = data => data.windowMinutes === 300
+        ? t('quotaFiveHour')
+        : data.windowMinutes === 10080
+          ? t('quotaWeekly')
+          : data.windowMinutes === undefined ? t('quotaWindow') : `${data.windowMinutes} min`
+      const quotaSeverity = percent => percent <= 10 ? 'danger' : percent <= 50 ? 'warn' : 'ok'
       return h('section', { className: 'om-panel' },
         h('div', { className: 'om-panel-head' },
           h('span', { className: 'om-panel-icon', 'aria-hidden': true }, ClockIcon()),
           h('div', { className: 'om-panel-head-text' },
             h('h3', { className: 'om-card-title' }, t('limitsTitle')),
             h('p', { className: 'om-panel-sub' }, t('limitsHint')))),
-        limit === undefined
-          ? h('p', { className: 'om-hint' }, t('limitsNone'))
-          : h('div', { className: 'om-tiles' },
-            h('div', { className: 'om-tile' },
-              h('span', { className: 'om-tile-label' }, t('limitsPlan')),
-              h('span', { className: 'om-tile-value' }, limit.planType ?? '—')),
-            h('div', { className: 'om-tile' },
-              h('span', { className: 'om-tile-label' }, t('limitsWindow')),
-              h('span', { className: 'om-tile-value' },
-                limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
-            h('div', { className: 'om-tile' },
-              h('span', { className: 'om-tile-label' }, t('limitsReset')),
-              h('span', { className: 'om-tile-value' }, resetAt === undefined ? '—' : formatTime(resetAt)),
-              remaining === undefined
-                ? null
-                : h('span', { className: 'om-tile-label' }, `${t('limitsRemaining')} ${remaining}`))),
+        windows.length > 0
+          ? h('div', { className: 'om-quotas' },
+            windows.map(item => {
+              const percent = Math.max(0, Math.min(100, 100 - item.data.usedPercent))
+              const severity = quotaSeverity(percent)
+              const quotaResetAt = item.data.resetsAt
+              return h('div', { key: item.key, className: `om-quota om-quota-${severity}` },
+                h('div', { className: 'om-quota-head' },
+                  h('span', { className: 'om-quota-label' }, quotaLabel(item.data)),
+                  h('span', { className: 'om-quota-percent' }, `${percent}%`)),
+                h('div', { className: 'om-quota-bar', 'aria-hidden': true },
+                  h('span', { className: 'om-quota-fill', style: { width: `${percent}%` } })),
+                h('div', { className: 'om-quota-meta' },
+                  h('span', null, t('quotaReset')),
+                  h('span', { className: 'om-quota-reset-value' },
+                    quotaResetAt === undefined ? '—' : formatClock(quotaResetAt - tick)),
+                  quotaResetAt === undefined
+                    ? null
+                    : h('span', { className: 'om-quota-reset-time' }, formatTime(quotaResetAt))))
+            }))
+          : limit === undefined
+            ? h('p', { className: 'om-hint' }, t('limitsNone'))
+            : h('div', { className: 'om-tiles' },
+              h('div', { className: 'om-tile' },
+                h('span', { className: 'om-tile-label' }, t('limitsPlan')),
+                h('span', { className: 'om-tile-value' }, limit.planType ?? '—')),
+              h('div', { className: 'om-tile' },
+                h('span', { className: 'om-tile-label' }, t('limitsWindow')),
+                h('span', { className: 'om-tile-value' },
+                  limit.windowMinutes === undefined ? '—' : `${limit.windowMinutes} min`)),
+              h('div', { className: 'om-tile' },
+                h('span', { className: 'om-tile-label' }, t('limitsReset')),
+                h('span', { className: 'om-tile-value' }, resetAt === undefined ? '—' : formatTime(resetAt)),
+                remaining === undefined
+                  ? null
+                  : h('span', { className: 'om-tile-label' }, `${t('limitsRemaining')} ${remaining}`))),
         active
           ? h('div', { className: 'om-banner' },
             h('span', { className: 'om-banner-icon', 'aria-hidden': true }, PauseIcon()),
@@ -1088,11 +1166,12 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => { void refreshRef.current?.() }, 20_000)
         return () => clearInterval(timer)
       }, [])
+      const loaded = data !== null
       React.useEffect(() => {
-        if (data?.limits?.last?.resetsAt === undefined) return undefined
+        if (!loaded) return undefined
         const timer = setInterval(() => setTick(Date.now()), 1000)
         return () => clearInterval(timer)
-      }, [data?.limits?.last?.resetsAt])
+      }, [loaded])
 
       React.useEffect(() => {
         if (data === null || dirty) return
@@ -1469,6 +1548,7 @@ window.__ModuleLoader__.load({
           onCancelSignIn: cancelSignIn,
           onTestProxy: testProxy,
           limits: data.limits ?? {},
+          rateLimits: data.rateLimits ?? null,
           tick,
           onAutoResume: updateAutoResume,
           onCancelAutoResume: cancelPending,
