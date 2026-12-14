@@ -1,5 +1,5 @@
 /** Resolve durable DSH attachments before the synchronous Codex wire projection. */
-export async function prepareChatGptImages(options, { attachments, imageHandle, offloadedImage }) {
+export async function prepareChatGptImages(options, { attachments, imageHandle, offloadedImage, imageTarget }) {
   const versions = new Map()
   const messages = []
   for (const message of options.messages) {
@@ -24,7 +24,10 @@ export async function prepareChatGptImages(options, { attachments, imageHandle, 
       // The service validates the durable ref; never interpret it as a path or URL.
       let version = versions.get(ref.attachmentId)
       if (version === undefined) {
-        version = await attachments.readImageRequest(ref, { width: ref.width, height: ref.height, maxBytes: ref.bytes }, options.signal)
+        const target = imageTarget === undefined
+          ? { width: ref.width, height: ref.height, maxImageBytes: ref.bytes, imageTargetBytes: ref.bytes }
+          : imageTarget(ref)
+        version = await attachments.readImageRequest(ref, target, options.signal)
         if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(version.mediaType) || !(version.data instanceof Uint8Array) || version.data.byteLength === 0) {
           throw new Error('DSH attachments returned an invalid request image')
         }

@@ -28,6 +28,7 @@ const setup = () => {
     } },
     imageHandle: (ref, version) => `Image ${ref.name} ${version.width}x${version.height}`,
     offloadedImage: ref => `offloaded ${ref.name}`,
+    imageTarget: ref => ({ width: ref.width, height: ref.height, maxImageBytes: ref.bytes, imageTargetBytes: ref.bytes }),
   } }
 }
 
@@ -63,7 +64,7 @@ test('user text and images arrive as data URLs in order without mutating durable
     { type: 'input_image', image_url: 'data:image/webp;base64,AQID', detail: 'auto' },
     { type: 'input_text', text: 'after' },
   ])
-  assert.deepEqual(calls[0], [ref, { width: 3, height: 2, maxBytes: 6 }, signal])
+  assert.deepEqual(calls[0], [ref, { width: 3, height: 2, maxImageBytes: 6, imageTargetBytes: 6 }, signal])
   delete original.signal
   assert.equal(JSON.stringify(original), snapshot)
 })
@@ -79,6 +80,17 @@ test('image-only input and tool screenshot results survive serialization; duplic
   assert.equal(input[1].type, 'function_call_output')
   assert.equal(input[1].output[2].image_url, 'data:image/webp;base64,AQID')
   assert.equal(calls.length, 1)
+})
+
+test('image targets use the DSH 0.3 byte fields and the adapter choice', async () => {
+  const { calls, dependencies } = setup()
+  const request = options([{ role: 'user', content: [image()] }])
+  const chosen = { width: 1, height: 2, maxImageBytes: 11, imageTargetBytes: 7 }
+  await prepareChatGptImages(request, { ...dependencies, imageTarget: () => chosen })
+  assert.deepEqual(calls[0][1], chosen)
+  const { imageTarget: _omitted, ...withoutTarget } = dependencies
+  await prepareChatGptImages(request, withoutTarget)
+  assert.deepEqual(calls[1][1], { width: 3, height: 2, maxImageBytes: 6, imageTargetBytes: 6 })
 })
 
 test('offloaded images remain placeholders and are never read', async () => {

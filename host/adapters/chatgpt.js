@@ -69,6 +69,7 @@ export class ChatGptAdapter extends LlmAdapter {
       attachments: this.auth.ctx.get('attachments'),
       imageHandle: requestImageHandleText,
       offloadedImage: offloadedImageText,
+      imageTarget: ref => this.imageRequestTarget(ROUTE, options.model, ref),
     })
     const body = buildChatGptBody(prepared)
     const settings = providerSettings(this.auth.values(), ROUTE)
