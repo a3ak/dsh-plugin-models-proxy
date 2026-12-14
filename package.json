@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-models-proxy",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "UI-configurable DSH HTTP proxy plus ChatGPT OAuth models, quota cards, and auto-continue",
   "type": "module",
   "main": "./index.js",
@@ -30,15 +30,15 @@
   ],
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0-0",
-    "node": ">=24.9.0"
+    "dsh": "^0.3.0-rc.2",
+    "node": "^24.22.3 || >=26.13.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-http-proxy": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/schemastery": "~3.19.0",
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-credentials": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-http-proxy": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "^0.3.0-rc.2",
+    "@deepseek-ai/schemastery": "~3.20.0",
     "undici": ">=7.0.0 <9.0.0"
   },
   "dsh": {
