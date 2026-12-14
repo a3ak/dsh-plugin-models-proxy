@@ -1,7 +1,7 @@
 # Контекст работы над проектом
 
 Долгоживущий контекст и обязательные правила для плагина **dsh-plugin-models-proxy**
-(DSH 0.2.2-rc.5, профиль `desktop`). Читать перед изменениями. Файл версионируется в Git.
+(DSH 0.3.0-rc.2, профиль `desktop`). Читать перед изменениями. Файл версионируется в Git.
 
 ## Требования пользователя
 
@@ -104,7 +104,7 @@
 - Для id, которых нет в каталоге (например, `gpt-6.2-sol`), `inputModalities` **не объявлять**:
   `undefined` = «неизвестно», и DSH не блокирует изображения (`dsh-llm` проецирует в текст только при
   явно объявленном text-only). Нельзя возвращать fallback `['text']` — это и был баг.
-- `chatgpt-images.js` читает durable-вложения только через `attachments.readImageRequest`, сохраняет размеры (как базовый `imageRequestTarget`) и передаёт `input_image` с data URL. Картинки пользователя и результаты инструментов не терять.
+- `chatgpt-images.js` читает durable-вложения только через `attachments.readImageRequest`, берёт цель у адаптера (`LlmAdapter.imageRequestTarget`: размеры, `maxImageBytes`, `imageTargetBytes`) и передаёт `input_image` с data URL. Картинки пользователя и результаты инструментов не терять.
 - Учитывать `offloaded: true`: только штатный placeholder, без чтения байтов. Не менять durable history, не логировать base64. Отсутствующее вложение/сервис — ошибка, а не незаметная текстовая замена.
 - Codex не принимает `temperature`/`stop`.
 - Веб-чат с OAuth-токеном недоступен; доступны только Codex-модели.
@@ -115,7 +115,10 @@
 1. `npm test`.
 2. `npm run check`.
 3. `git diff --check` и просмотр diff.
-4. `curl http://127.0.0.1:<порт текущего GUI>/api/models-proxy/state` и legacy alias — маршрут активен.
+4. Маршруты `/api/models-proxy/state` и `/api/oauth-models/state` активны. В DSH 0.3 веб-сервер
+   по умолчанию требует аутентификацию: без Cookie/API Peer `curl` получает `401`, поэтому
+   проверять через авторизованную страницу GUI или `cordis_inspect` (запись Config и слот
+   `plugins.bundle.config`).
 5. После изменения модели — реальный запрос, иначе зафиксировать «не проверено».
 
 ## Git

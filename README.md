@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <img alt="DSH 0.2.2-rc.5" src="https://img.shields.io/badge/DSH-0.2.2--rc.5-4d6bfe">
-  <img alt="Node.js 24.9 or newer" src="https://img.shields.io/badge/Node.js-%E2%89%A524.9-339933?logo=node.js&logoColor=white">
+  <img alt="DSH 0.3.0-rc.2" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-4d6bfe">
+  <img alt="Node.js ^24.22.3 || >=26.13.1" src="https://img.shields.io/badge/Node.js-%5E24.22.3%20%7C%7C%20%3E%3D26.13.1-339933?logo=node.js&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -49,8 +49,8 @@
 
 | Компонент | Требование |
 |---|---|
-| DeepSeek Harness | `0.2.2-rc.5` |
-| Node.js | `24.9.0` или новее |
+| DeepSeek Harness | `0.3.0-rc.2` или новее в ветке `0.3.x` |
+| Node.js | `24.22.3` (ветка `24.x`) или `26.13.1` и новее |
 | Аккаунт | Подписка ChatGPT с доступом к моделям Codex |
 | Прокси | HTTP- или HTTPS-адрес прокси |
 
@@ -208,8 +208,8 @@ You can proxy all supported DSH traffic or ChatGPT traffic only.
 
 | Component | Requirement |
 |---|---|
-| DeepSeek Harness | `0.2.2-rc.5` |
-| Node.js | `24.9.0` or newer |
+| DeepSeek Harness | `0.3.0-rc.2` or newer in the `0.3.x` line |
+| Node.js | `24.22.3` (the `24.x` line) or `26.13.1` and newer |
 | Account | A ChatGPT subscription with access to Codex models |
 | Proxy | An HTTP or HTTPS proxy URL |
 
