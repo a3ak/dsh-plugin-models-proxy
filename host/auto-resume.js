@@ -9,7 +9,11 @@
  * so the Session resumes exactly as if the user had typed it.
  *
  * Only the exact Session that hit the limit is continued, one pending entry per
- * Session, and nothing is armed while the switch is off.
+ * Session, and nothing is armed while the switch is off. A hit inside a
+ * subagent Session belongs to its root Session: subagent routing owns the
+ * child identity, so `sessionController.prompt` refuses it, and the user-facing
+ * chat is the root. A Session that already has a pending continuation is never
+ * re-planned; repeat hits keep the first scheduled instant.
  */
 import { randomUUID } from 'node:crypto'
 import {
@@ -33,6 +37,7 @@ function automationSettings(values) {
 function pendingView(entry) {
   return {
     sessionId: entry.sessionId,
+    ...entry.viaSessionId === undefined ? {} : { viaSessionId: entry.viaSessionId },
     at: new Date(entry.at).toISOString(),
     prompt: entry.prompt,
     delaySeconds: entry.delaySeconds,
@@ -76,33 +81,72 @@ export class AutoResume {
   /**
    * Record one provider failure. Arms a continuation only for a subscription
    * limit that names a Session and only while the switch is on.
-   * @param {unknown} sessionId - Session that issued the request.
+   * @param {unknown} sessionId - Session that issued the request; a subagent
+   *   Session is attributed to its root Session.
    * @param {string} body - raw provider error body.
    * @returns {{ limit: object, scheduledAt?: number } | undefined} parsed fact.
    */
   ingest(sessionId, body) {
     const limit = parseUsageLimit(body)
     if (limit === undefined) return undefined
+    const hasSession = typeof sessionId === 'string' && sessionId !== ''
+    const rootId = hasSession ? this.rootSessionId(sessionId) : undefined
     this.last = {
       ...limit,
-      sessionId: typeof sessionId === 'string' ? sessionId : undefined,
+      sessionId: rootId,
+      ...rootId === undefined || rootId === sessionId ? {} : { viaSessionId: sessionId },
       observedAt: this.now(),
     }
     const settings = this.settings()
-    if (!settings.enabled || typeof sessionId !== 'string' || sessionId === '' || this.disposed) {
+    if (!settings.enabled || rootId === undefined || this.disposed) {
       return { limit: this.last }
     }
-    const scheduledAt = this.arm(sessionId, limit, settings)
+    const scheduledAt = this.arm(rootId, limit, settings, rootId === sessionId ? undefined : sessionId)
     return { limit: this.last, scheduledAt }
   }
 
-  /** Replace any pending continuation for this Session with a fresh timer. */
-  arm(sessionId, limit, settings) {
-    this.cancel(sessionId)
+  /**
+   * The root Session a hit belongs to: walk `subagent` origins up through
+   * `parentSession` headers. The issuing Session is live while its own call
+   * runs, so the store lookup answers synchronously; anything unreadable
+   * (no store, cold Session, a cycle) keeps the issuing id.
+   * @param {string} sessionId - Session that issued the request.
+   * @returns {string} the root Session id.
+   */
+  rootSessionId(sessionId) {
+    try {
+      const sessions = this.ctx.get?.('sessions')
+      if (typeof sessions?.get !== 'function') return sessionId
+      let current = sessionId
+      const seen = new Set()
+      while (!seen.has(current)) {
+        seen.add(current)
+        const header = sessions.get(current)?.header
+        if (header?.origin !== 'subagent'
+          || typeof header.parentSession !== 'string' || header.parentSession === '') break
+        current = header.parentSession
+      }
+      return current
+    } catch {
+      return sessionId
+    }
+  }
+
+  /**
+   * Arm the continuation for one root Session, unless one is already pending:
+   * a repeat hit (the same Session retrying, or a subagent hitting the same
+   * limit) keeps the first scheduled instant instead of re-planning.
+   * @returns {number} the scheduled instant (existing or newly armed).
+   */
+  arm(sessionId, limit, settings, viaSessionId) {
+    const existing = this.pending.get(sessionId)
+    if (existing !== undefined) return existing.at
     const delaySeconds = randomDelaySeconds(this.random)
     const at = resumeAt(limit, delaySeconds, this.now())
     const entry = {
-      sessionId, at, delaySeconds, prompt: settings.prompt, state: 'pending', error: undefined, timer: undefined,
+      sessionId,
+      ...viaSessionId === undefined ? {} : { viaSessionId },
+      at, delaySeconds, prompt: settings.prompt, state: 'pending', error: undefined, timer: undefined,
     }
     entry.timer = this.setTimer(() => { void this.fire(sessionId) }, Math.max(0, at - this.now()))
     entry.timer?.unref?.()

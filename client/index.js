@@ -19,6 +19,8 @@ window.__ModuleLoader__.load({
     const NS = 'oauthModels'
     /** Provider routes, in display order. */
     const PROVIDERS = ['chatgpt']
+    /** Browser plugin context, captured at apply for opening chats by id. */
+    let clientCtx = null
     /** English copy; also the key source. */
     const en = {
       intro: 'Sign in with a ChatGPT Plus account and use its Codex models directly in DSH. '
@@ -125,6 +127,9 @@ window.__ModuleLoader__.load({
       pendingTitle: 'Scheduled continuations',
       pendingEmpty: 'Nothing is scheduled.',
       pendingAt: 'at',
+      openChat: 'Open chat',
+      activeSession: 'current chat',
+      viaSubagentSession: 'via subagent',
       cancelPending: 'Cancel all',
       lastResumeOk: 'The last automatic continuation was accepted',
       lastResumeFailed: 'The last automatic continuation failed',
@@ -237,6 +242,9 @@ window.__ModuleLoader__.load({
       pendingTitle: 'Запланированные продолжения',
       pendingEmpty: 'Ничего не запланировано.',
       pendingAt: 'в',
+      openChat: 'Открыть чат',
+      activeSession: 'текущий чат',
+      viaSubagentSession: 'через сабагент',
       cancelPending: 'Отменить все',
       lastResumeOk: 'Последнее автопродолжение принято',
       lastResumeFailed: 'Последнее автопродолжение не удалось',
@@ -409,6 +417,7 @@ window.__ModuleLoader__.load({
 .om-lang-select { width: auto; min-width: 150px; }
 .om-lang-error { margin: 0; font-size: 12px; }
 .om-test { margin: 0; font-size: 12px; }
+.om-session-id { font-size: 11px; opacity: .7; word-break: break-all; }
 `
 
     /** The current UI language, used only when the locale service is missing. */
@@ -969,6 +978,9 @@ window.__ModuleLoader__.load({
           busy,
           onAutoResume: props.onAutoResume,
           onCancelAutoResume: props.onCancelAutoResume,
+          sessionById: props.sessionById,
+          activeSessionId: props.activeSessionId,
+          onOpenSession: props.onOpenSession,
         }),
         h('details', { className: 'om-adv', ref: detailsRef },
           h('summary', null, t('advancedTitle')),
@@ -1008,6 +1020,33 @@ window.__ModuleLoader__.load({
               disabled,
               onChange: value => update('models', value),
             }))))
+    }
+
+    /** Display title of one session row, falling back to the full session id. */
+    function sessionTitleOf(byId, sessionId) {
+      const row = byId?.[sessionId]
+      const title = [row?.displayTitle, row?.title].find(value => typeof value === 'string' && value !== '')
+      return title ?? sessionId
+    }
+
+    /**
+     * The root chat currently shown in the main view: the row retained by the
+     * main view, walked up through subagent/side parents (the workspace tree's
+     * own derivation). Undefined when no row is retained or rows are unknown.
+     */
+    function currentMainSessionId(byId) {
+      if (byId === undefined || byId === null) return undefined
+      let session = Object.values(byId).find(row => (row?.retainedBy?.mainView ?? 0) > 0)
+      const seen = new Set()
+      while (session !== undefined
+        && (session.origin === 'subagent' || session.origin === 'side')
+        && session.parentId !== undefined && !seen.has(session.id)) {
+        seen.add(session.id)
+        const parent = byId[session.parentId]
+        if (parent === undefined) break
+        session = parent
+      }
+      return session?.id
     }
 
     /** Limit facts and the optional automatic continuation. */
@@ -1110,9 +1149,22 @@ window.__ModuleLoader__.load({
             }, t('cancelPending'))),
         pending.length === 0
           ? h('p', { className: 'om-hint' }, t('pendingEmpty'))
-          : pending.map(item => h('p', { key: item.sessionId, className: 'om-value' },
-            `${t('limitsSession')} ${String(item.sessionId).slice(0, 8)} · ${t('pendingAt')} ${formatTime(Date.parse(item.at))} · ${item.prompt}`
-            + `${item.state === 'failed' ? ` · ${t('lastResumeFailed')}${item.error ? `: ${item.error}` : ''}` : ''}`)),
+          : pending.map(item => {
+            const active = props.activeSessionId !== undefined && item.sessionId === props.activeSessionId
+            return h('div', { key: item.sessionId, className: 'om-row' },
+              h('span', { className: 'om-value' },
+                h('strong', null, sessionTitleOf(props.sessionById, item.sessionId)),
+                ` · ${t('pendingAt')} ${formatTime(Date.parse(item.at))} · ${item.prompt}`
+                + `${active ? ` · ${t('activeSession')}` : ''}`
+                + `${item.viaSessionId !== undefined ? ` · ${t('viaSubagentSession')}` : ''}`
+                + `${item.state === 'failed' ? ` · ${t('lastResumeFailed')}${item.error ? `: ${item.error}` : ''}` : ''}`),
+              h('span', { className: 'om-session-id', title: item.sessionId }, item.sessionId),
+              h('button', {
+                type: 'button',
+                className: 'om-btn om-btn-sm',
+                onClick: () => props.onOpenSession?.(item.sessionId),
+              }, t('openChat')))
+          }),
         limits?.lastResume === undefined
           ? null
           : h('p', { className: limits.lastResume.ok ? 'om-test om-success' : 'om-test om-error' },
@@ -1172,6 +1224,10 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => setTick(Date.now()), 1000)
         return () => clearInterval(timer)
       }, [loaded])
+
+      // Session rows name the pending continuations and mark the open chat.
+      const sessionById = props.useSessions?.(state => state.byId)
+      const activeSessionId = currentMainSessionId(sessionById)
 
       React.useEffect(() => {
         if (data === null || dirty) return
@@ -1276,6 +1332,11 @@ window.__ModuleLoader__.load({
         setDraft(draftFromState(next))
         setDirty(false)
         return next
+      }
+
+      /** Open the chat a pending continuation belongs to, in the main view. */
+      const openPendingSession = (sessionId) => {
+        clientCtx?.get?.('uiWorkspace')?.openSession(sessionId)
       }
 
       const cancelPending = async () => {
@@ -1552,6 +1613,9 @@ window.__ModuleLoader__.load({
           tick,
           onAutoResume: updateAutoResume,
           onCancelAutoResume: cancelPending,
+          sessionById,
+          activeSessionId,
+          onOpenSession: openPendingSession,
           onCallbackUrl: (value) => { setCallbackUrls(current => ({ ...current, [provider]: value })) },
         })
       })
@@ -1659,6 +1723,7 @@ window.__ModuleLoader__.load({
 
     /** Register the page and its copy with the browser runtime. */
     function apply(ctx) {
+      clientCtx = ctx
       const locale = ctx.get?.('locale')
       if (locale !== undefined && typeof locale.register === 'function') {
         ctx.effect(() => locale.register(NS, { en, ru }), 'models-proxy: page copy')

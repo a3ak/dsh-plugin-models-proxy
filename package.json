@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-models-proxy",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "UI-configurable DSH HTTP proxy plus ChatGPT OAuth models, quota cards, and auto-continue",
   "type": "module",
   "main": "./index.js",

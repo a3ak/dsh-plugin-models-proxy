@@ -134,9 +134,12 @@ test('enabled automation arms one timer at reset plus a random delay for that se
   assert.equal(first.scheduledAt, 1796767749 * 1000 + 8000)
   assert.equal(auto.state().settings.delaySeconds, undefined)
   assert.equal(timers.jobs.size, 1)
-  // A retry of the same failing request must not accumulate timers.
-  auto.ingest('session-1', LIMIT_BODY)
+  // A retry of the same failing request is not re-planned: the first
+  // scheduled instant stands and no second timer appears.
+  const repeat = auto.ingest('session-1', LIMIT_BODY)
+  assert.equal(repeat.scheduledAt, first.scheduledAt)
   assert.equal(timers.jobs.size, 1)
+  assert.deepEqual([...timers.jobs.values()].map(job => job.at), [first.scheduledAt])
   // Another session gets its own continuation.
   auto.ingest('session-2', LIMIT_BODY)
   assert.equal(timers.jobs.size, 2)
@@ -145,6 +148,71 @@ test('enabled automation arms one timer at reset plus a random delay for that se
   assert.equal(state.pending[0].prompt, 'продолжи')
   assert.ok(state.pending[0].delaySeconds >= 5 && state.pending[0].delaySeconds <= 15)
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(state)))
+})
+
+test('a hit inside a subagent session is planned for its root session only', async () => {
+  const timers = fakeTimers(1796767749 * 1000 - 1000)
+  const headers = {
+    'root-1': { id: 'root-1' },
+    'mid-1': { id: 'mid-1', origin: 'subagent', parentSession: 'root-1' },
+    'child-1': { id: 'child-1', origin: 'subagent', parentSession: 'mid-1' },
+  }
+  const calls = []
+  const auto = new AutoResume({
+    ctx: { get: key => key === 'sessions'
+      ? { get: id => headers[id] === undefined ? undefined : { header: headers[id] } }
+      : key === 'sessionController'
+        ? { prompt: async (request) => { calls.push(request); return { accepted: true } } }
+        : undefined },
+    values: () => ({ autoResumeEnabled: true }),
+    random: () => 0,
+    now: timers.now,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+  })
+  const first = auto.ingest('child-1', LIMIT_BODY)
+  assert.equal(first.scheduledAt, 1796767749 * 1000 + 5000)
+  assert.equal(timers.jobs.size, 1)
+  // The pending continuation belongs to the root chat, attributed via the child.
+  const pending = auto.state().pending
+  assert.equal(pending.length, 1)
+  assert.equal(pending[0].sessionId, 'root-1')
+  assert.equal(pending[0].viaSessionId, 'child-1')
+  assert.equal(auto.state().last.sessionId, 'root-1')
+  // Hits from the root itself and from another subagent do not re-plan.
+  assert.equal(auto.ingest('root-1', LIMIT_BODY).scheduledAt, first.scheduledAt)
+  assert.equal(auto.ingest('mid-1', LIMIT_BODY).scheduledAt, first.scheduledAt)
+  assert.equal(timers.jobs.size, 1)
+  assert.equal(auto.state().pending.length, 1)
+  // The instruction lands in the root chat, never in the subagent session.
+  timers.advance(6000)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].sessionId, 'root-1')
+  assert.deepEqual(auto.state().pending, [])
+})
+
+test('a side session keeps its own continuation instead of mapping to its parent', () => {
+  const timers = fakeTimers()
+  const headers = {
+    'root-1': { id: 'root-1' },
+    'side-1': { id: 'side-1', origin: 'side', parentSession: 'root-1' },
+  }
+  const auto = new AutoResume({
+    ctx: { get: key => key === 'sessions'
+      ? { get: id => headers[id] === undefined ? undefined : { header: headers[id] } }
+      : undefined },
+    values: () => ({ autoResumeEnabled: true }),
+    random: () => 0,
+    now: timers.now,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+  })
+  auto.ingest('side-1', LIMIT_BODY)
+  const pending = auto.state().pending
+  assert.equal(pending.length, 1)
+  assert.equal(pending[0].sessionId, 'side-1')
+  assert.equal(pending[0].viaSessionId, undefined)
 })
 
 test('the timer submits the instruction into the same session', async () => {
