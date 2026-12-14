@@ -19,8 +19,9 @@ window.__ModuleLoader__.load({
     const NS = 'oauthModels'
     /** Provider routes, in display order. */
     const PROVIDERS = ['chatgpt']
-    /** Browser plugin context, captured at apply for opening chats by id. */
+    /** Browser plugin context and workspace navigation, captured at apply. */
     let clientCtx = null
+    let uiWorkspaceService = null
     /** English copy; also the key source. */
     const en = {
       intro: 'Sign in with a ChatGPT Plus account and use its Codex models directly in DSH. '
@@ -120,7 +121,6 @@ window.__ModuleLoader__.load({
       quotaWindow: 'Limit window',
       quotaReset: 'Resets in',
       quotaNoData: 'Quota data arrives with the next model response.',
-      limitsSession: 'Chat',
       autoResume: 'Continue the chat automatically after the limit resets',
       autoResumeHint: 'After the reset time plus a random 5–15 s delay, the plugin sends the instruction below into the same chat. Only the chat that hit the limit is continued.',
       autoResumePrompt: 'Instruction to send',
@@ -235,7 +235,6 @@ window.__ModuleLoader__.load({
       quotaWindow: 'Окно лимита',
       quotaReset: 'Сброс через',
       quotaNoData: 'Данные о квоте появятся после следующего ответа модели.',
-      limitsSession: 'Чат',
       autoResume: 'Продолжать чат автоматически после сброса лимита',
       autoResumeHint: 'Через время сброса плюс случайные 5–15 секунд плагин отправит инструкцию ниже в тот же чат. Продолжается только чат, который упёрся в лимит.',
       autoResumePrompt: 'Что отправить',
@@ -1150,12 +1149,12 @@ window.__ModuleLoader__.load({
         pending.length === 0
           ? h('p', { className: 'om-hint' }, t('pendingEmpty'))
           : pending.map(item => {
-            const active = props.activeSessionId !== undefined && item.sessionId === props.activeSessionId
+            const currentChat = props.activeSessionId !== undefined && item.sessionId === props.activeSessionId
             return h('div', { key: item.sessionId, className: 'om-row' },
               h('span', { className: 'om-value' },
                 h('strong', null, sessionTitleOf(props.sessionById, item.sessionId)),
                 ` · ${t('pendingAt')} ${formatTime(Date.parse(item.at))} · ${item.prompt}`
-                + `${active ? ` · ${t('activeSession')}` : ''}`
+                + `${currentChat ? ` · ${t('activeSession')}` : ''}`
                 + `${item.viaSessionId !== undefined ? ` · ${t('viaSubagentSession')}` : ''}`
                 + `${item.state === 'failed' ? ` · ${t('lastResumeFailed')}${item.error ? `: ${item.error}` : ''}` : ''}`),
               h('span', { className: 'om-session-id', title: item.sessionId }, item.sessionId),
@@ -1336,7 +1335,8 @@ window.__ModuleLoader__.load({
 
       /** Open the chat a pending continuation belongs to, in the main view. */
       const openPendingSession = (sessionId) => {
-        clientCtx?.get?.('uiWorkspace')?.openSession(sessionId)
+        const workspace = uiWorkspaceService ?? clientCtx?.get?.('uiWorkspace')
+        workspace?.openSession?.(sessionId)
       }
 
       const cancelPending = async () => {
@@ -1724,6 +1724,7 @@ window.__ModuleLoader__.load({
     /** Register the page and its copy with the browser runtime. */
     function apply(ctx) {
       clientCtx = ctx
+      uiWorkspaceService = ctx.get?.('uiWorkspace') ?? null
       const locale = ctx.get?.('locale')
       if (locale !== undefined && typeof locale.register === 'function') {
         ctx.effect(() => locale.register(NS, { en, ru }), 'models-proxy: page copy')
@@ -1742,6 +1743,6 @@ window.__ModuleLoader__.load({
       }, (props) => props.view === 'page' ? h(OAuthModelsPage, props) : null))
     }
 
-    return { inject: ['slots', 'locale'], apply }
+    return { inject: ['slots', 'locale', 'uiWorkspace'], apply }
   },
 })

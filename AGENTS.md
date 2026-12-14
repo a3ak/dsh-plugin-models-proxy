@@ -46,7 +46,7 @@
 | `host/global-proxy*.js` | Process-wide dispatcher DSH из UI-настроек; lifecycle, fail-closed policy. |
 | `host/adapters/chatgpt*.js` | Codex Responses adapter и wire-трансляция. |
 | `host/usage-limits.js` | Разбор `usage_limit_reached`, случайная задержка 5–15 с, текст ошибки лимита. |
-| `host/auto-resume.js` | Один таймер на Session; `sessionController.prompt` в тот же чат. |
+| `host/auto-resume.js` | Один таймер на корневой чат; `sessionController.prompt` в тот же (корневой) чат. |
 | `client/index.js` | Страница в `plugins.bundle.config`, локали `en`/`ru`. |
 | `tests/`, `scripts/check-syntax.js` | Регрессии и проверка синтаксиса. |
 
